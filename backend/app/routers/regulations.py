@@ -198,18 +198,43 @@ async def generate_maps(
     vector_store = HybridVectorStore(settings.qdrant_url)
     EmbeddingService(vector_store).ingest(str(regulation_id), doc, doc_class, demo_mode=demo)
 
-    import traceback
+    import logging
+
+    logger = logging.getLogger(__name__)
 
     try:
-        # Clear old Pending/Draft MAPs for this regulation to prevent duplicates on re-generation
-        from app.models.map import MAP as Map
-        from sqlalchemy import delete
-        await session.execute(
-            delete(Map).where(
-                Map.regulation_id == regulation_id,
-                Map.status.in_(["Pending", "Draft"])
+        # Clear old Pending/Draft MAPs (and their child rows/dependencies) before re-generation
+        from sqlalchemy import delete, or_, update
+        from app.models.audit import AuditLog
+        from app.models.evidence import Evidence
+        from app.models.evidence_assessment import EvidenceAssessment
+
+        target_rows = await session.execute(
+            select(MAP.id).where(
+                MAP.regulation_id == regulation_id,
+                MAP.status.in_(["Pending", "Draft"]),
             )
         )
+        target_ids = list(target_rows.scalars().all())
+        if target_ids:
+            await session.execute(
+                delete(MapDependency).where(
+                    or_(
+                        MapDependency.map_id.in_(target_ids),
+                        MapDependency.depends_on_map_id.in_(target_ids),
+                    )
+                )
+            )
+            await session.execute(
+                delete(EvidenceAssessment).where(EvidenceAssessment.map_id.in_(target_ids))
+            )
+            await session.execute(
+                delete(Evidence).where(Evidence.map_id.in_(target_ids))
+            )
+            await session.execute(
+                update(AuditLog).where(AuditLog.map_id.in_(target_ids)).values(map_id=None)
+            )
+            await session.execute(delete(MAP).where(MAP.id.in_(target_ids)))
         await session.commit()
 
         # Run 4-agent pipeline
@@ -217,12 +242,12 @@ async def generate_maps(
         text = doc.raw_markdown[:8000]
         result = agent.run(str(regulation_id), text, [c.model_dump() for c in doc.clauses], doc_class, demo_mode=demo)
 
-        import logging
-        _log = logging.getLogger(__name__)
-        _log.debug("AGENT STATE: generated_maps=%d deps=%d, raw[0]=%s",
+        logger.debug(
+            "AGENT STATE: generated_maps=%d deps=%d, raw[0]=%s",
             len(result.get("generated_maps", [])),
             len(result.get("dependencies", [])),
-            str(result.get("generated_maps", [])[:1])[:200])
+            str(result.get("generated_maps", [])[:1])[:200],
+        )
 
         if not result.get("generated_maps"):
             raw_req = result.get("raw_req_response", "No req response found")
@@ -253,10 +278,12 @@ async def generate_maps(
     except HTTPException:
         raise
     except Exception as e:
-        tb = traceback.format_exc()
+        await session.rollback()
+        logger.exception("MAP generation failed for regulation %s", regulation_id)
+        summary = (str(e).splitlines() or ["Unexpected pipeline failure"])[0][:240]
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Internal pipeline error:\n{str(e)}\n\nTraceback:\n{tb}",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"MAP generation failed: {summary}",
         )
 
 

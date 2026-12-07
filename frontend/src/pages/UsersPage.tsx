@@ -2,8 +2,6 @@ import { useState } from "react"
 import {
   Users,
   UserCheck,
-  Clock,
-  Building2,
   Search,
   UserPlus,
   X,
@@ -14,9 +12,15 @@ import {
   Card,
   SectionHead,
   StatusChip,
-  StatCard,
   EmptyState,
 } from "../components/ui"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/Select"
 
 interface UserRecord {
   id: string
@@ -61,92 +65,115 @@ function InviteModal({
 }) {
   const [sent, setSent] = useState(false)
   const [email, setEmail] = useState("")
+  const [role, setRole] = useState(roles[0])
+  const [dept, setDept] = useState("Compliance")
 
   return (
     <div
-      className="fixed inset-0 bg-[#0C1B2D]/50 z-50 flex items-center justify-center p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 bg-[#141413]/45 z-50 flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="bg-white rounded-xl border border-[#E2EAF2] p-7 w-full max-w-md shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-            NEW OFFICER
-          </span>
+      <div className="bg-white rounded-lg border border-[#E5E5E0] p-6 w-full max-w-md shadow-[var(--shadow-pop)]">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-[18px] font-semibold text-[#141413] m-0">
+              Invite officer
+            </h2>
+            <p className="text-[12.5px] text-[#52524E] m-0 mt-1">
+              Provision workspace access and assign departmental role.
+            </p>
+          </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="w-8 h-8 rounded-lg border border-[#E2EAF2] bg-[#F1F5F9] hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-[6px] border border-[#E5E5E0] bg-[#F7F7F5] hover:bg-[#EAEAE4] text-[#52524E] flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <h2 className="text-xl font-semibold text-[#102A43] m-0 mb-4">
-          Invite officer
-        </h2>
+
         {sent ? (
           <div className="text-center py-6">
-            <div className="w-12 h-12 rounded-full bg-teal-50 border border-teal-200 text-[#0D9488] flex items-center justify-center mx-auto mb-3">
-              <UserCheck className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-lg bg-[#F0FDFA] border border-[#99F6E4] text-[#0D9488] flex items-center justify-center mx-auto mb-3">
+              <UserCheck className="w-5 h-5" />
             </div>
-            <p className="text-[15px] font-bold text-[#102A43] m-0">
+            <p className="text-[14.5px] font-semibold text-[#141413] m-0">
               Invitation sent
             </p>
-            <p className="text-[13px] text-slate-500 mt-1.5 mb-0">
-              Invite issued to {email} — pending acceptance.
+            <p className="text-[12.5px] text-[#52524E] mt-1 mb-0">
+              Workspace link dispatched to{" "}
+              <strong className="text-[#141413] font-medium">
+                {email || "officer"}
+              </strong>
+              .
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3.5">
             <div>
-              <label className="text-xs font-semibold text-[#102A43] block mb-1.5">
+              <label className="text-[12px] font-medium text-[#141413] block mb-1.5">
                 Work email
               </label>
               <input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="colleague@pvtbank.com"
-                className="w-full h-10 px-3 text-[13px] bg-[#F1F5F9] border border-[#E2EAF2] rounded-lg text-[#102A43] placeholder-slate-400 focus:outline-none focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/15 transition-all"
+                className="w-full h-9 px-3 text-[13px] bg-[#F7F7F5] border border-[#D0D0C8] rounded-[6px] text-[#141413] placeholder-[#6B6B65] focus:outline-none focus:bg-white focus:border-[#0D9488] transition-colors"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#102A43] block mb-1.5">
+              <label className="text-[12px] font-medium text-[#141413] block mb-1.5">
                 Role
               </label>
-              <select className="w-full h-10 px-3 text-[13px] bg-[#F1F5F9] border border-[#E2EAF2] rounded-lg text-[#102A43] focus:outline-none focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/15 transition-all">
-                {roles.map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
+              <Select value={role} onValueChange={setRole}>
+                <SelectTrigger aria-label="Role" className="w-full h-9 text-[13px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#102A43] block mb-1.5">
+              <label className="text-[12px] font-medium text-[#141413] block mb-1.5">
                 Department
               </label>
-              <select className="w-full h-10 px-3 text-[13px] bg-[#F1F5F9] border border-[#E2EAF2] rounded-lg text-[#102A43] focus:outline-none focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/15 transition-all">
-                {["Compliance", "IT", "Risk", "Operations", "Legal", "HR"].map(
-                  (d) => (
-                    <option key={d}>{d}</option>
-                  ),
-                )}
-              </select>
+              <Select value={dept} onValueChange={setDept}>
+                <SelectTrigger aria-label="Department" className="w-full h-9 text-[13px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["Compliance", "IT", "Risk", "Operations", "Legal", "HR"].map(
+                    (d) => (
+                      <SelectItem key={d} value={d}>
+                        {d}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex gap-2.5 pt-2">
+            <div className="flex gap-2 pt-2">
               <button
                 onClick={() => {
                   setSent(true)
                   onSent(email)
                   setTimeout(onClose, 2400)
                 }}
-                className="flex-1 h-10 rounded-lg bg-[#0D9488] hover:bg-[#0b7e73] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="flex-1 h-9 rounded-[6px] bg-[#0D9488] hover:bg-[#0F766E] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Send invitation</span>
               </button>
               <button
                 onClick={onClose}
-                className="px-4 h-10 rounded-lg border border-[#E2EAF2] hover:bg-slate-100 text-slate-700 text-[13px] font-medium transition-colors cursor-pointer"
+                className="px-4 h-9 rounded-[6px] border border-[#D0D0C8] bg-white hover:bg-[#F7F7F5] text-[#141413] text-[12.5px] font-medium transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -182,134 +209,132 @@ export default function UsersPage() {
         />
       )}
 
-      <div className="w-full flex flex-col gap-6">
-        {/* KPI Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            icon={<Users className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="Officers"
-            value={String(users.length)}
-            caption="Registered members"
-          />
-          <StatCard
-            icon={<UserCheck className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="Active"
-            value={String(users.filter((u) => u.status === "Active").length)}
-            caption="Currently enabled"
-          />
-          <StatCard
-            icon={<Clock className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="Pending invites"
-            value={String(users.filter((u) => u.status === "Pending").length)}
-            caption="Awaiting acceptance"
-          />
-          <StatCard
-            icon={<Building2 className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="Departments"
-            value={String(new Set(users.map((u) => u.dept)).size)}
-            caption="Covered functions"
-          />
+      <div className="space-y-5">
+        {/* Canvas Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#141413] m-0 leading-tight">
+              Officers & access
+            </h1>
+            <p className="text-[13px] text-[#52524E] m-0 mt-1">
+              Manage compliance officer accounts, departmental roles, and workspace permissions.
+            </p>
+          </div>
+
+          <button
+            onClick={() => setShowInvite(true)}
+            className="h-9 px-3.5 rounded-[6px] bg-[#0D9488] hover:bg-[#0F766E] text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Invite officer</span>
+          </button>
         </div>
 
-        {/* Main Table Card */}
-        <Card pad={true}>
+        {/* 4-Cell Hairline Summary Ledger */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[#E5E5E0] rounded-lg divide-y lg:divide-y-0 divide-x divide-[#E5E5E0]">
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">Officers</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
+              {users.length}
+            </div>
+            <span className="text-[11.5px] text-[#6B6B65]">Registered members</span>
+          </div>
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">Active</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
+              {users.filter((u) => u.status === "Active").length}
+            </div>
+            <span className="text-[11.5px] text-[#0F766E]">Currently enabled</span>
+          </div>
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">Pending invites</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
+              {users.filter((u) => u.status === "Pending").length}
+            </div>
+            <span className="text-[11.5px] text-[#B45309]">Awaiting acceptance</span>
+          </div>
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">Departments</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
+              {new Set(users.map((u) => u.dept)).size}
+            </div>
+            <span className="text-[11.5px] text-[#6B6B65]">Covered functions</span>
+          </div>
+        </div>
+
+        {/* Main Directory Card */}
+        <Card>
           <SectionHead
-            eyebrow="ACCESS CONTROL"
-            title="Officers"
-            sub="Manage officer accounts, roles, and access permissions."
+            icon={<Users className="w-[18px] h-[18px]" />}
+            title="Officer directory"
+            sub="Role assignments, departmental scope, and MAP ownership."
             right={
-              <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
-                <div className="relative flex-1 sm:w-60 min-w-[200px]">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  <input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search officers..."
-                    className="w-full h-9.5 pl-9 pr-3 text-[13px] bg-[#F1F5F9] border border-[#E2EAF2] rounded-lg text-[#102A43] placeholder-slate-400 focus:outline-none focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/15 transition-all"
-                    aria-label="Search officers"
-                  />
-                </div>
-                <button
-                  onClick={() => setShowInvite(true)}
-                  className="h-9.5 px-3.5 rounded-lg bg-[#0D9488] hover:bg-[#0b7e73] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer shadow-sm"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>+ Invite officer</span>
-                </button>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6B65] pointer-events-none" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search officers…"
+                  className="w-full h-8.5 pl-8.5 pr-3 text-[12.5px] bg-[#F7F7F5] border border-[#D0D0C8] rounded-[6px] text-[#141413] placeholder-[#6B6B65] focus:outline-none focus:bg-white focus:border-[#0D9488] transition-colors"
+                  aria-label="Search officers"
+                />
               </div>
             }
           />
 
-          <div className="w-full overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div className="overflow-x-auto">
+            <table className="pv-table">
               <thead>
-                <tr className="border-b border-[#E2EAF2]">
-                  <th className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Officer
-                  </th>
-                  <th className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Role
-                  </th>
-                  <th className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Department
-                  </th>
-                  <th className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Status
-                  </th>
-                  <th className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Last active
-                  </th>
-                  <th className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    MAPs
-                  </th>
-                  <th className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 text-right">
-                    Actions
-                  </th>
+                <tr>
+                  <th>Officer</th>
+                  <th>Role</th>
+                  <th>Department</th>
+                  <th>Status</th>
+                  <th>Last active</th>
+                  <th>MAPs</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {filtered.map((user) => {
                   const currentStatus = userStatuses[user.id] || user.status
                   return (
-                    <tr
-                      key={user.id}
-                      className="hover:bg-[#F1F5F9]/50 transition-colors"
-                    >
-                      <td className="py-3.5 pr-4">
+                    <tr key={user.id}>
+                      <td>
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-teal-50 border border-teal-200 text-[#0D9488] font-semibold text-xs flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-[6px] bg-[#F2F2EE] border border-[#E5E5E0] text-[#141413] font-medium text-[11.5px] flex items-center justify-center shrink-0">
                             {user.avatar}
                           </div>
                           <div>
-                            <p className="text-[13.5px] font-semibold text-[#102A43] m-0 leading-snug">
+                            <p className="text-[13px] font-medium text-[#141413] m-0 leading-snug">
                               {user.name}
                             </p>
-                            <p className="text-[12px] text-slate-500 m-0 leading-snug font-mono">
+                            <p className="text-[12px] text-[#6B6B65] m-0 leading-snug">
                               {user.email}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 pr-4 text-[13px] text-slate-600">
+                      <td className="text-[12.5px] text-[#52524E]">
                         {user.role}
                       </td>
-                      <td className="py-3.5 pr-4">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F1F5F9] text-slate-600 border border-[#E2EAF2]">
+                      <td>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11.5px] font-medium bg-[#F7F7F5] text-[#52524E] border border-[#E5E5E0]">
                           {user.dept}
                         </span>
                       </td>
-                      <td className="py-3.5 pr-4">
+                      <td>
                         <StatusChip tone={statusTone(currentStatus)}>
                           {currentStatus}
                         </StatusChip>
                       </td>
-                      <td className="py-3.5 pr-4 text-[12px] text-slate-500 font-mono">
+                      <td className="text-[12px] text-[#6B6B65] tabular-nums">
                         {user.lastActive}
                       </td>
-                      <td className="py-3.5 pr-4 text-[13px] font-semibold text-[#102A43] tabular-nums">
+                      <td className="text-[13px] font-semibold text-[#141413] tabular-nums">
                         {user.mapsOwned}
                       </td>
-                      <td className="py-3.5 text-right whitespace-nowrap">
+                      <td className="text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2 justify-end">
                           <button
                             onClick={() =>
@@ -319,7 +344,7 @@ export default function UsersPage() {
                                 `Opening editor for ${user.name}`,
                               )
                             }
-                            className="text-xs font-medium text-[#0D9488] hover:text-[#0b7e73] hover:bg-teal-50 px-2 py-1 rounded transition-colors cursor-pointer"
+                            className="text-[12px] font-medium text-[#0F766E] hover:bg-[#F0FDFA] px-2 py-1 rounded-[4px] transition-colors cursor-pointer"
                           >
                             Edit
                           </button>
@@ -336,7 +361,7 @@ export default function UsersPage() {
                                   `${user.name} has been suspended.`,
                                 )
                               }}
-                              className="text-xs font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 px-2 py-1 rounded transition-colors cursor-pointer"
+                              className="text-[12px] font-medium text-[#52524E] hover:text-[#B91C1C] hover:bg-[#FEF2F2] px-2 py-1 rounded-[4px] transition-colors cursor-pointer"
                             >
                               Suspend
                             </button>
@@ -354,7 +379,7 @@ export default function UsersPage() {
                                   `${user.name} has been reactivated.`,
                                 )
                               }}
-                              className="text-xs font-medium text-[#0D9488] hover:text-[#0b7e73] hover:bg-teal-50 px-2 py-1 rounded transition-colors cursor-pointer"
+                              className="text-[12px] font-medium text-[#0F766E] hover:bg-[#F0FDFA] px-2 py-1 rounded-[4px] transition-colors cursor-pointer"
                             >
                               Reinstate
                             </button>
@@ -370,12 +395,23 @@ export default function UsersPage() {
 
           {filtered.length === 0 && (
             <EmptyState
-              icon={<Search className="w-5 h-5 text-slate-400" />}
+              icon={<Search className="w-5 h-5" />}
               title={users.length === 0 ? "No officers registered" : "No officers match"}
               hint={
                 users.length === 0
                   ? "Invite an officer to grant workspace access."
                   : "Clear the search input or adjust keywords to list all members."
+              }
+              action={
+                users.length === 0 ? (
+                  <button
+                    onClick={() => setShowInvite(true)}
+                    className="h-8.5 px-3.5 rounded-[6px] bg-[#0D9488] hover:bg-[#0F766E] text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Invite officer</span>
+                  </button>
+                ) : undefined
               }
             />
           )}

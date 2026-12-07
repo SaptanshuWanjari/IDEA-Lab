@@ -9,16 +9,22 @@ import type {
   SimulationResponse,
 } from '../lib/types'
 import DependencyGraph, { type DependencyNode } from '../components/DependencyGraph'
+import { Card, SectionHead, StatusChip, EmptyState } from '../components/ui'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/Select'
 import {
   Network,
   GitFork,
   ArrowRight,
   ShieldAlert,
   Clock,
-  Sparkles,
   Zap,
   TrendingUp,
-  RotateCcw,
   AlertTriangle,
   CheckCircle2,
   Filter,
@@ -174,111 +180,116 @@ export default function DigitalTwinPage() {
 
   return (
     <div className="space-y-5">
-      {/* Page Header & Tab Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2EAF2] pb-4">
+      {/* Canvas Page Header & View Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-teal-700 uppercase">
-            DIGITAL COMPLIANCE TWIN
-          </span>
-          <h1 className="text-xl font-bold text-[#102A43] m-0 mt-0.5">
-            Dependency Graph & Predictive Simulation
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#141413] m-0 leading-tight">
+            Digital compliance twin
           </h1>
-          <p className="text-xs text-slate-500 m-0 mt-1">
+          <p className="text-[13px] text-[#52524E] m-0 mt-1">
             Interactive MAP dependency lineage, critical path tracking, and Monte Carlo execution forecasting.
           </p>
         </div>
 
-        <div className="inline-flex bg-[#F2F7FB] border border-[#E2EAF2] rounded-lg p-1 self-start sm:self-auto">
+        <div
+          role="tablist"
+          aria-label="Digital twin views"
+          className="inline-flex items-center bg-white border border-[#E5E5E0] rounded-[6px] p-0.5 self-start sm:self-auto"
+        >
           <button
+            role="tab"
+            aria-selected={activeTab === 'graph'}
             onClick={() => setActiveTab('graph')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-[12.5px] font-medium transition-colors cursor-pointer ${
               activeTab === 'graph'
-                ? 'bg-white text-[#102A43] shadow-xs border border-[#E2EAF2]'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#141413] text-white'
+                : 'text-[#52524E] hover:text-[#141413]'
             }`}
           >
-            <GitFork className="w-3.5 h-3.5 text-teal-600" />
-            Dependency Graph
+            <GitFork className={`w-3.5 h-3.5 ${activeTab === 'graph' ? 'text-[#14B8A6]' : 'text-[#6B6B65]'}`} />
+            Dependency graph
           </button>
           <button
+            role="tab"
+            aria-selected={activeTab === 'simulation'}
             onClick={() => setActiveTab('simulation')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-[12.5px] font-medium transition-colors cursor-pointer ${
               activeTab === 'simulation'
-                ? 'bg-white text-[#102A43] shadow-xs border border-[#E2EAF2]'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#141413] text-white'
+                : 'text-[#52524E] hover:text-[#141413]'
             }`}
           >
-            <TrendingUp className="w-3.5 h-3.5 text-teal-600" />
-            Monte Carlo Twin
+            <TrendingUp className={`w-3.5 h-3.5 ${activeTab === 'simulation' ? 'text-[#14B8A6]' : 'text-[#6B6B65]'}`} />
+            Monte Carlo twin
           </button>
         </div>
       </div>
 
       {activeTab === 'graph' ? (
         <>
-          {/* Top KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white border border-[#E2EAF2] rounded-xl p-3.5 shadow-xs">
-              <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                <span>Critical Path Duration</span>
-                <Clock className="w-3.5 h-3.5 text-rose-500" />
+          {/* 4-Cell Hairline KPI Ledger */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-[#E5E5E0] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#E5E5E0]">
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[12px] font-medium text-[#52524E]">
+                <span>Critical path duration</span>
+                <Clock className="w-4 h-4 text-[#B91C1C]" />
               </div>
-              <div className="text-2xl font-bold text-[#102A43]">
+              <div className="mt-1.5 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
                 {liveNodes.length > 0 || sim ? (
                   <>
-                    {criticalDuration + simulatedDelayDays}{' '}
-                    <span className="text-xs font-normal text-slate-500">Days</span>
+                    {criticalDuration + simulatedDelayDays}
+                    <span className="text-[12.5px] font-normal text-[#6B6B65] ml-1">days</span>
                   </>
                 ) : (
                   '—'
                 )}
               </div>
-              <p className="text-[11px] text-rose-600 font-medium m-0 mt-0.5">
+              <p className={`text-[12px] m-0 mt-1 ${simulatedDelayDays > 0 ? 'text-[#B91C1C] font-medium' : 'text-[#6B6B65]'}`}>
                 {simulatedDelayDays > 0
-                  ? `+${simulatedDelayDays}d simulated delay`
+                  ? `+${simulatedDelayDays}d simulated delay applied`
                   : criticalPath.length > 0
                     ? `${criticalPath.length} nodes on critical path`
                     : 'No critical path yet'}
               </p>
             </div>
 
-            <div className="bg-white border border-[#E2EAF2] rounded-xl p-3.5 shadow-xs">
-              <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                <span>Primary Bottleneck</span>
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[12px] font-medium text-[#52524E]">
+                <span>Primary bottleneck</span>
+                <ShieldAlert className="w-4 h-4 text-[#B45309]" />
               </div>
-              <div className="text-lg font-bold text-[#102A43] truncate">
+              <div className="mt-1.5 text-[18px] font-semibold tracking-[-0.015em] text-[#141413] truncate">
                 {sim?.bottleneck_department ?? '—'}
               </div>
-              <p className="text-[11px] text-amber-700 font-medium m-0 mt-0.5">
+              <p className="text-[12px] text-[#6B6B65] m-0 mt-1.5 tabular-nums">
                 {sim?.bottleneck_frequency_pct != null
-                  ? `${Math.round(sim.bottleneck_frequency_pct)}% of simulations`
+                  ? `${Math.round(sim.bottleneck_frequency_pct)}% of simulation runs`
                   : 'No simulation data'}
               </p>
             </div>
 
-            <div className="bg-white border border-[#E2EAF2] rounded-xl p-3.5 shadow-xs">
-              <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                <span>Active Dependencies</span>
-                <Layers className="w-3.5 h-3.5 text-teal-600" />
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[12px] font-medium text-[#52524E]">
+                <span>Active dependencies</span>
+                <Layers className="w-4 h-4 text-[#0D9488]" />
               </div>
-              <div className="text-2xl font-bold text-[#102A43]">
+              <div className="mt-1.5 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
                 {liveEdges.length}
               </div>
-              <p className="text-[11px] text-teal-700 font-medium m-0 mt-0.5">
+              <p className="text-[12px] text-[#0F766E] m-0 mt-1 tabular-nums">
                 Across {liveNodes.length} MAP nodes
               </p>
             </div>
 
-            <div className="bg-white border border-[#E2EAF2] rounded-xl p-3.5 shadow-xs">
-              <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                <span>Completion Progress</span>
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+            <div className="p-4">
+              <div className="flex items-center justify-between text-[12px] font-medium text-[#52524E]">
+                <span>Completion progress</span>
+                <CheckCircle2 className="w-4 h-4 text-[#0D9488]" />
               </div>
-              <div className="text-2xl font-bold text-[#102A43]">
+              <div className="mt-1.5 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
                 {assurancePct != null ? `${assurancePct}%` : '—'}
               </div>
-              <p className="text-[11px] text-emerald-700 font-medium m-0 mt-0.5">
+              <p className="text-[12px] text-[#6B6B65] m-0 mt-1 tabular-nums">
                 {liveNodes.length > 0
                   ? `${completedCount} of ${liveNodes.length} MAPs completed`
                   : 'No MAPs yet'}
@@ -286,67 +297,68 @@ export default function DigitalTwinPage() {
             </div>
           </div>
 
-          {/* Main Workspace: Graph Canvas + Inspector Panel */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Main Workspace: Graph Canvas + Node Inspector */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             {/* Left 8 Cols: Dependency Graph Canvas */}
-            <div className="lg:col-span-8 bg-white border border-[#E2EAF2] rounded-xl p-4 shadow-xs flex flex-col justify-between">
+            <Card className="lg:col-span-8 flex flex-col justify-between">
               <div>
                 {/* Graph Controls Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-2 border-b border-[#E2EAF2]">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-[#EFEFEA]">
+                  <div className="inline-flex items-center gap-1.5">
                     <button
                       onClick={() => setShowCriticalOnly(false)}
-                      className={`px-2.5 py-1 rounded text-xs font-semibold transition-all ${
+                      className={`h-8 px-3 rounded-[6px] text-[12.5px] font-medium transition-colors cursor-pointer border ${
                         !showCriticalOnly
-                          ? 'bg-[#102A43] text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          ? 'bg-[#141413] text-white border-[#141413]'
+                          : 'bg-white text-[#52524E] border-[#D0D0C8] hover:text-[#141413]'
                       }`}
                     >
-                      All Dependencies ({liveEdges.length})
+                      All dependencies ({liveEdges.length})
                     </button>
                     <button
                       onClick={() => setShowCriticalOnly(true)}
-                      className={`px-2.5 py-1 rounded text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                      className={`h-8 px-3 rounded-[6px] text-[12.5px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 border ${
                         showCriticalOnly
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+                          ? 'bg-[#B91C1C] text-white border-[#B91C1C]'
+                          : 'bg-white text-[#B91C1C] border-[#FECACA] hover:bg-[#FEF2F2]'
                       }`}
                     >
-                      <Zap className="w-3 h-3" />
-                      Critical Path Only ({criticalPath.length})
+                      <Zap className="w-3.5 h-3.5" />
+                      Critical path only ({criticalPath.length})
                     </button>
                   </div>
 
                   {/* Department Filter */}
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <Filter className="w-3.5 h-3.5" />
-                    <span>Dept:</span>
-                    <select
-                      value={departmentFilter}
-                      onChange={(e) => setDepartmentFilter(e.target.value)}
-                      className="text-xs bg-[#F2F7FB] border border-[#E2EAF2] rounded px-2 py-1 text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-teal-500"
-                    >
-                      {departments.map((d) => (
-                        <option key={d} value={d}>
-                          {d === 'all' ? 'All Departments' : d}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="flex items-center gap-2 text-[12.5px] text-[#52524E]">
+                    <Filter className="w-3.5 h-3.5 text-[#6B6B65]" />
+                    <span>Department:</span>
+                    <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                      <SelectTrigger aria-label="Filter graph by department" className="min-w-[152px]">
+                        <SelectValue placeholder="All departments" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {departments.map((d) => (
+                          <SelectItem key={d} value={d}>
+                            {d === 'all' ? 'All departments' : d}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
-                {/* Graph Description Banner */}
-                <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-600 flex items-center justify-between mb-3">
+                {/* Graph Description Strip */}
+                <div className="bg-[#F7F7F5] border border-[#E5E5E0] rounded-[6px] px-3 py-2 text-[12px] text-[#52524E] flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-[1px] bg-[#0D9488] shrink-0" />
                     <span>
-                      Interactive DAG: Click any node to inspect upstream blockers and downstream dependencies.
+                      Interactive DAG: click any node to inspect upstream blockers and downstream dependencies.
                     </span>
                   </div>
                   {selectedNodeId && (
                     <button
                       onClick={() => setSelectedNodeId(null)}
-                      className="text-[11px] text-teal-700 hover:underline font-semibold"
+                      className="text-[12px] text-[#0F766E] hover:underline font-medium cursor-pointer"
                     >
                       Reset selection
                     </button>
@@ -367,13 +379,13 @@ export default function DigitalTwinPage() {
               </div>
 
               {/* Bottom Path Stepper Strip */}
-              <div className="mt-4 pt-3 border-t border-[#E2EAF2]">
-                <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Zap className="w-3 h-3 text-rose-500" />
-                  Sequential Critical Path Flow
+              <div className="mt-4 pt-3.5 border-t border-[#EFEFEA]">
+                <div className="text-[12.5px] font-semibold text-[#141413] mb-2 flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-[#B91C1C]" />
+                  Sequential critical path flow
                 </div>
                 {criticalPath.length === 0 ? (
-                  <p className="text-xs text-slate-400 m-0">
+                  <p className="text-[12px] text-[#6B6B65] m-0">
                     No critical path computed yet.
                   </p>
                 ) : (
@@ -385,30 +397,34 @@ export default function DigitalTwinPage() {
                         <div key={id} className="flex items-center gap-2 shrink-0">
                           <button
                             onClick={() => setSelectedNodeId(id)}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs transition-all ${
+                            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] border text-[12px] transition-colors cursor-pointer ${
                               isNodeSelected
-                                ? 'bg-[#102A43] text-white border-[#102A43] shadow-xs'
-                                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800'
+                                ? 'bg-[#141413] text-white border-[#141413]'
+                                : 'bg-white hover:bg-[#F7F7F5] border-[#E5E5E0] text-[#141413]'
                             }`}
                           >
                             <span
-                              className={`w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                              className={`w-4.5 h-4.5 rounded-[3px] flex items-center justify-center text-[10px] tabular-nums font-semibold ${
                                 isNodeSelected
-                                  ? 'bg-teal-500 text-white'
-                                  : 'bg-rose-100 text-rose-700'
+                                  ? 'bg-[#0D9488] text-white'
+                                  : 'bg-[#FEF2F2] text-[#B91C1C]'
                               }`}
                             >
                               {index + 1}
                             </span>
                             <span className="font-medium">{node?.label ?? id}</span>
                             {node?.durationDays ? (
-                              <span className="text-[10px] text-slate-400 font-mono">
+                              <span
+                                className={`text-[11px] tabular-nums ${
+                                  isNodeSelected ? 'text-[#D0D0C8]' : 'text-[#6B6B65]'
+                                }`}
+                              >
                                 {node.durationDays}d
                               </span>
                             ) : null}
                           </button>
                           {index < criticalPath.length - 1 && (
-                            <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <ArrowRight className="w-3.5 h-3.5 text-[#A1A19A] shrink-0" />
                           )}
                         </div>
                       )
@@ -416,93 +432,89 @@ export default function DigitalTwinPage() {
                   </div>
                 )}
               </div>
-            </div>
+            </Card>
 
-            {/* Right 4 Cols: Dedicated Node Inspector & Details */}
+            {/* Right 4 Cols: Node Inspector */}
             <div className="lg:col-span-4 space-y-4">
               {selectedNode ? (
-                <div className="bg-white border border-[#E2EAF2] rounded-xl p-4 shadow-xs space-y-4">
+                <Card className="space-y-4">
                   {/* Header */}
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="font-mono text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-mono text-[11px] font-medium text-[#141413] bg-[#F2F2EE] border border-[#E5E5E0] px-2 py-0.5 rounded-[4px]">
                         {selectedNode.code}
                       </span>
-                      <span
-                        className={`text-xs px-2 py-0.5 rounded-full font-semibold border ${
-                          selectedNode.critical
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-slate-100 text-slate-600 border-slate-200'
-                        }`}
-                      >
-                        {selectedNode.critical ? 'Critical Path' : 'Float Path'}
-                      </span>
+                      <StatusChip tone={selectedNode.critical ? 'bad' : 'neutral'}>
+                        {selectedNode.critical ? 'Critical path' : 'Float path'}
+                      </StatusChip>
                     </div>
-                    <h3 className="text-base font-bold text-[#102A43] m-0 leading-snug">
+                    <h3 className="text-[15px] font-semibold text-[#141413] m-0 leading-snug">
                       {selectedNode.label}
                     </h3>
-                    <p className="text-xs text-slate-500 m-0 mt-0.5">
-                      {selectedNode.department} • {selectedNode.phase}
+                    <p className="text-[12px] text-[#52524E] m-0 mt-0.5">
+                      {selectedNode.department} · {selectedNode.phase}
                     </p>
                   </div>
 
                   {/* Critical Status Alert */}
                   <div
-                    className={`p-3 rounded-lg border text-xs leading-relaxed ${
+                    className={`p-3 rounded-[6px] border text-[12px] leading-relaxed ${
                       selectedNode.critical
-                        ? 'bg-rose-50 border-rose-200 text-rose-800'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                        : 'bg-[#F0FDFA] border-[#99F6E4] text-[#0F766E]'
                     }`}
                   >
                     {selectedNode.critical ? (
                       <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
                         <div>
-                          <strong className="block font-semibold">Critical Path Node</strong>
-                          Delays on this task affect the final regulatory completion deadline.
+                          <strong className="block font-semibold">Critical path node</strong>
+                          Delays on this task directly extend the final regulatory completion date.
                         </div>
                       </div>
                     ) : (
                       <div className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
                         <div>
-                          <strong className="block font-semibold">Non-Critical Node</strong>
-                          Not on the zero-slack critical path.
+                          <strong className="block font-semibold">Non-critical node</strong>
+                          Task has slack and is not on the zero-float critical path.
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {/* Attributes Grid */}
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="bg-[#F2F7FB] p-2.5 rounded-lg border border-[#E2EAF2]">
-                      <span className="text-slate-500 block text-[11px]">Duration SLA</span>
-                      <span className="font-bold text-slate-900 text-sm">
-                        {selectedNode.durationDays + (selectedNode.critical ? simulatedDelayDays : 0)} Days
+                  {/* Attributes Strip */}
+                  <div className="grid grid-cols-2 border border-[#E5E5E0] rounded-[6px] divide-x divide-[#E5E5E0] bg-[#F7F7F5]">
+                    <div className="p-2.5">
+                      <span className="text-[#6B6B65] block text-[11px]">Duration SLA</span>
+                      <span className="font-semibold text-[#141413] text-[14px] tabular-nums">
+                        {selectedNode.durationDays + (selectedNode.critical ? simulatedDelayDays : 0)} days
                       </span>
                     </div>
-                    <div className="bg-[#F2F7FB] p-2.5 rounded-lg border border-[#E2EAF2]">
-                      <span className="text-slate-500 block text-[11px]">Task Status</span>
-                      <span className="font-bold text-slate-900 text-sm">
+                    <div className="p-2.5">
+                      <span className="text-[#6B6B65] block text-[11px]">Task status</span>
+                      <span className="font-semibold text-[#141413] text-[14px]">
                         {selectedNode.status}
                       </span>
                     </div>
                   </div>
 
                   {/* Description */}
-                  <div className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                    <span className="font-semibold text-slate-700 block mb-0.5">Description:</span>
+                  <div className="text-[12px] text-[#52524E] bg-[#F7F7F5] p-3 rounded-[6px] border border-[#E5E5E0] leading-relaxed">
+                    <span className="font-medium text-[#141413] block mb-0.5">Description</span>
                     {selectedNode.description}
                   </div>
 
                   {/* Predecessors (Blocked by) */}
                   <div>
-                    <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                      <span>Blocked By (Predecessors)</span>
-                      <span className="font-mono text-slate-400">{predecessors.length}</span>
+                    <div className="text-[12px] font-semibold text-[#141413] mb-1.5 flex items-center justify-between">
+                      <span>Blocked by (predecessors)</span>
+                      <span className="text-[11px] font-normal text-[#6B6B65] tabular-nums">
+                        {predecessors.length}
+                      </span>
                     </div>
                     {predecessors.length === 0 ? (
-                      <div className="text-xs text-slate-400 italic bg-slate-50 p-2 rounded">
+                      <div className="text-[12px] text-[#6B6B65] bg-[#F7F7F5] border border-[#E5E5E0] px-2.5 py-2 rounded-[6px]">
                         No predecessors
                       </div>
                     ) : (
@@ -511,29 +523,31 @@ export default function DigitalTwinPage() {
                           <button
                             key={p.id}
                             onClick={() => setSelectedNodeId(p.id)}
-                            className="w-full text-left p-2 rounded-lg border border-slate-200 hover:border-teal-400 bg-white hover:bg-teal-50/40 text-xs flex items-center justify-between transition-colors"
+                            className="w-full text-left p-2.5 rounded-[6px] border border-[#E5E5E0] hover:border-[#0D9488] bg-white hover:bg-[#F7F7F5] text-[12px] flex items-center justify-between transition-colors cursor-pointer"
                           >
                             <div>
-                              <div className="font-semibold text-[#102A43]">{p.label}</div>
-                              <div className="text-[11px] text-slate-500">
-                                {p.department} • {p.durationDays}d
+                              <div className="font-medium text-[#141413]">{p.label}</div>
+                              <div className="text-[11px] text-[#6B6B65] tabular-nums">
+                                {p.department} · {p.durationDays}d
                               </div>
                             </div>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                            <ChevronRight className="w-3.5 h-3.5 text-[#6B6B65]" />
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
 
-                  {/* Successors (Blocks downstream) */}
+                  {/* Successors (Blocking downstream) */}
                   <div>
-                    <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                      <span>Blocking Downstream (Successors)</span>
-                      <span className="font-mono text-slate-400">{successors.length}</span>
+                    <div className="text-[12px] font-semibold text-[#141413] mb-1.5 flex items-center justify-between">
+                      <span>Blocking downstream (successors)</span>
+                      <span className="text-[11px] font-normal text-[#6B6B65] tabular-nums">
+                        {successors.length}
+                      </span>
                     </div>
                     {successors.length === 0 ? (
-                      <div className="text-xs text-slate-400 italic bg-slate-50 p-2 rounded">
+                      <div className="text-[12px] text-[#6B6B65] bg-[#F7F7F5] border border-[#E5E5E0] px-2.5 py-2 rounded-[6px]">
                         Terminal task
                       </div>
                     ) : (
@@ -542,15 +556,15 @@ export default function DigitalTwinPage() {
                           <button
                             key={s.id}
                             onClick={() => setSelectedNodeId(s.id)}
-                            className="w-full text-left p-2 rounded-lg border border-slate-200 hover:border-teal-400 bg-white hover:bg-teal-50/40 text-xs flex items-center justify-between transition-colors"
+                            className="w-full text-left p-2.5 rounded-[6px] border border-[#E5E5E0] hover:border-[#0D9488] bg-white hover:bg-[#F7F7F5] text-[12px] flex items-center justify-between transition-colors cursor-pointer"
                           >
                             <div>
-                              <div className="font-semibold text-[#102A43]">{s.label}</div>
-                              <div className="text-[11px] text-slate-500">
-                                {s.department} • {s.durationDays}d
+                              <div className="font-medium text-[#141413]">{s.label}</div>
+                              <div className="text-[11px] text-[#6B6B65] tabular-nums">
+                                {s.department} · {s.durationDays}d
                               </div>
                             </div>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                            <ChevronRight className="w-3.5 h-3.5 text-[#6B6B65]" />
                           </button>
                         ))}
                       </div>
@@ -558,115 +572,113 @@ export default function DigitalTwinPage() {
                   </div>
 
                   {/* What-If Simulation Trigger */}
-                  <div className="pt-2 border-t border-[#E2EAF2] space-y-2">
-                    <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                      What-If Scenario Stress Testing
+                  <div className="pt-3 border-t border-[#EFEFEA] space-y-2">
+                    <div className="text-[12px] font-semibold text-[#141413]">
+                      What-if stress testing
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setSimulatedDelayDays((prev) => (prev === 0 ? 5 : 0))}
-                        className={`flex-1 text-xs py-1.5 px-3 rounded-lg font-semibold transition-all border ${
+                        className={`flex-1 text-[12px] h-8.5 px-3 rounded-[6px] font-medium transition-colors border cursor-pointer ${
                           simulatedDelayDays > 0
-                            ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                            : 'bg-white hover:bg-rose-50 text-rose-700 border-rose-200'
+                            ? 'bg-[#B91C1C] text-white border-[#B91C1C]'
+                            : 'bg-white hover:bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
                         }`}
                       >
-                        {simulatedDelayDays > 0 ? 'Clear +5d Delay' : 'Simulate +5d Delay'}
+                        {simulatedDelayDays > 0 ? 'Clear +5d delay' : 'Simulate +5d delay'}
                       </button>
                       <button
                         onClick={() => navigate('map-tasks')}
-                        className="text-xs py-1.5 px-3 rounded-lg font-semibold bg-[#F2F7FB] hover:bg-slate-200 text-[#102A43] border border-[#E2EAF2] flex items-center gap-1"
+                        className="text-[12px] h-8.5 px-3 rounded-[6px] font-medium bg-[#F7F7F5] hover:bg-[#EAEAE4] text-[#141413] border border-[#E5E5E0] inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        View MAPs
-                        <ExternalLink className="w-3 h-3 text-slate-500" />
+                        <span>View MAPs</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[#6B6B65]" />
                       </button>
                     </div>
                   </div>
-                </div>
+                </Card>
               ) : (
-                <div className="bg-white border border-[#E2EAF2] rounded-xl p-6 text-center text-slate-500">
-                  <Network className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-slate-700">No node selected</p>
-                  <p className="text-xs text-slate-400">
-                    Upload a circular and generate MAPs to inspect nodes.
-                  </p>
-                </div>
+                <Card>
+                  <EmptyState
+                    icon={<Network className="w-5 h-5" />}
+                    title="No node selected"
+                    hint="Upload a circular and generate MAPs to inspect dependency nodes."
+                  />
+                </Card>
               )}
             </div>
           </div>
 
-          {/* Bottom Table: Dependency Matrix & Blocking Ledger */}
-          <div className="bg-white border border-[#E2EAF2] rounded-xl p-4 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h3 className="text-sm font-bold text-[#102A43] m-0">
-                  Dependency Linkage Matrix & Blocking Ledger
-                </h3>
-                <p className="text-xs text-slate-500 m-0 mt-0.5">
-                  Precedence relationships between obligations, departments, and critical milestones.
-                </p>
-              </div>
-              <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 rounded text-slate-700">
-                {liveEdges.length} Active Linkages
-              </span>
-            </div>
+          {/* Bottom Table: Dependency Linkage Matrix */}
+          <Card>
+            <SectionHead
+              icon={<GitFork className="w-[18px] h-[18px]" />}
+              title="Dependency linkage matrix"
+              sub="Precedence relationships between obligations, departments, and critical milestones."
+              right={
+                <span className="text-[12px] font-medium text-[#52524E] tabular-nums">
+                  {liveEdges.length} active linkages
+                </span>
+              }
+            />
 
             {liveEdges.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4 text-center m-0">
+              <p className="text-[12.5px] text-[#6B6B65] py-6 text-center m-0">
                 No dependency linkages found.
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left border-collapse">
+                <table className="pv-table">
                   <thead>
-                    <tr className="border-b border-[#E2EAF2] text-slate-500 uppercase tracking-wider text-[10px]">
-                      <th className="py-2.5 px-3">Predecessor (Source)</th>
-                      <th className="py-2.5 px-3">Dep Type</th>
-                      <th className="py-2.5 px-3">Successor (Target)</th>
-                      <th className="py-2.5 px-3">Target Dept</th>
-                      <th className="py-2.5 px-3">Path Type</th>
-                      <th className="py-2.5 px-3 text-right">Action</th>
+                    <tr>
+                      <th>Predecessor (source)</th>
+                      <th>Dependency type</th>
+                      <th>Successor (target)</th>
+                      <th>Target department</th>
+                      <th>Path type</th>
+                      <th className="text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {liveEdges.map(([a, b]) => {
                       const na = liveNodes.find((n) => n.id === a)
                       const nb = liveNodes.find((n) => n.id === b)
                       const isCritical = criticalSet.has(a) && criticalSet.has(b)
                       return (
-                        <tr key={`${a}-${b}`} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-2.5 px-3 font-semibold text-[#102A43]">
-                            {na?.code ?? a} • {na?.label ?? a}
+                        <tr key={`${a}-${b}`}>
+                          <td className="font-medium text-[#141413]">
+                            <span className="font-mono text-[11.5px] text-[#52524E] mr-1.5">
+                              {na?.code ?? a}
+                            </span>
+                            {na?.label ?? a}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-500 font-mono">
-                            Finish-to-Start
+                          <td className="text-[#52524E] text-[12px]">
+                            Finish-to-start
                           </td>
-                          <td className="py-2.5 px-3 font-semibold text-[#102A43]">
-                            {nb?.code ?? b} • {nb?.label ?? b}
+                          <td className="font-medium text-[#141413]">
+                            <span className="font-mono text-[11.5px] text-[#52524E] mr-1.5">
+                              {nb?.code ?? b}
+                            </span>
+                            {nb?.label ?? b}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600">
+                          <td className="text-[#52524E]">
                             {nb?.department ?? 'Unassigned'}
                           </td>
-                          <td className="py-2.5 px-3">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                isCritical
-                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                  : 'bg-slate-100 text-slate-600'
-                              }`}
-                            >
-                              {isCritical ? 'Critical Path' : 'Float Path'}
-                            </span>
+                          <td>
+                            <StatusChip tone={isCritical ? 'bad' : 'neutral'}>
+                              {isCritical ? 'Critical path' : 'Float path'}
+                            </StatusChip>
                           </td>
-                          <td className="py-2.5 px-3 text-right">
+                          <td className="text-right">
                             <button
                               onClick={() => {
                                 setSelectedNodeId(nb?.id || null)
                                 window.scrollTo({ top: 120, behavior: 'smooth' })
                               }}
-                              className="text-teal-700 hover:text-teal-900 font-semibold hover:underline"
+                              className="inline-flex items-center gap-1 text-[12.5px] text-[#0F766E] hover:text-[#115E59] font-medium hover:underline cursor-pointer"
                             >
-                              Inspect Node →
+                              <span>Inspect node</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                           </td>
                         </tr>
@@ -676,124 +688,117 @@ export default function DigitalTwinPage() {
                 </table>
               </div>
             )}
-          </div>
+          </Card>
         </>
       ) : (
         /* Monte Carlo Simulator View */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {!sim ? (
-            <div className="lg:col-span-12 bg-white border border-[#E2EAF2] rounded-xl p-10 text-center text-slate-500">
-              <Sliders className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-700 m-0">
-                No Monte Carlo simulation data
-              </p>
-              <p className="text-xs text-slate-400 m-0 mt-1">
-                Upload a circular and generate MAPs to run simulations.
-              </p>
-            </div>
+            <Card className="lg:col-span-12">
+              <EmptyState
+                icon={<Sliders className="w-5 h-5" />}
+                title="No Monte Carlo simulation data"
+                hint="Upload a circular and generate MAPs to run schedule simulations."
+              />
+            </Card>
           ) : (
             <>
               {/* Department Workloads (6 col) */}
-              <div className="lg:col-span-6 bg-white border border-[#E2EAF2] rounded-xl p-5 shadow-xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
-                      {sim.label ?? 'Scenario Estimate'} • {sim.calibrated ? 'Calibrated' : 'Uncalibrated'}
-                    </span>
-                    <h3 className="text-base font-bold text-[#102A43] m-0">
-                      Department Workload Distribution
-                    </h3>
-                  </div>
-                  {sim.data_completeness != null && (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      {Math.round(sim.data_completeness * 100)}% Data Quality
-                    </span>
-                  )}
-                </div>
+              <Card className="lg:col-span-6">
+                <SectionHead
+                  icon={<Layers className="w-[18px] h-[18px]" />}
+                  title="Department workload distribution"
+                  sub={`${sim.label ?? 'Scenario estimate'} · ${sim.calibrated ? 'Calibrated' : 'Uncalibrated'}`}
+                  right={
+                    sim.data_completeness != null ? (
+                      <StatusChip tone="ok">
+                        {Math.round(sim.data_completeness * 100)}% data quality
+                      </StatusChip>
+                    ) : undefined
+                  }
+                />
 
                 {deptWorkloads.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-4 text-center m-0">
+                  <p className="text-[12.5px] text-[#6B6B65] py-6 text-center m-0">
                     No department workloads recorded.
                   </p>
                 ) : (
-                  <div className="space-y-2">
-                    {deptWorkloads.map(([dept, days]) => (
-                      <div
-                        key={dept}
-                        className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs"
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-slate-700 font-medium">{dept}</span>
-                          <span className="font-bold text-slate-800 font-mono">
-                            {Math.round(days)}d
-                          </span>
+                  <div className="space-y-2.5">
+                    {deptWorkloads.map(([dept, days]) => {
+                      const isBottleneck = dept === sim.bottleneck_department
+                      return (
+                        <div
+                          key={dept}
+                          className="p-3 bg-[#F7F7F5] border border-[#E5E5E0] rounded-[6px] text-[12.5px]"
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-[#141413] font-medium">{dept}</span>
+                            <span className="font-semibold text-[#141413] tabular-nums">
+                              {Math.round(days)}d
+                            </span>
+                          </div>
+                          <div className="w-full bg-[#E5E5E0] h-1.5 rounded-[2px] overflow-hidden">
+                            <div
+                              className={`h-full rounded-[2px] transition-[width] duration-300 ${
+                                isBottleneck ? 'bg-[#B91C1C]' : 'bg-[#0D9488]'
+                              }`}
+                              style={{ width: `${Math.round((days / maxWorkload) * 100)}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              dept === sim.bottleneck_department ? 'bg-rose-600' : 'bg-teal-600'
-                            }`}
-                            style={{ width: `${Math.round((days / maxWorkload) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
-              </div>
+              </Card>
 
               {/* Right 6 Cols: Simulation Results */}
-              <div className="lg:col-span-6 space-y-4">
-                <div className="bg-white border border-[#E2EAF2] rounded-xl p-5 shadow-xs">
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
-                        Monte Carlo • {sim.iterations.toLocaleString()} Iterations
-                      </span>
-                      <h3 className="text-base font-bold text-[#102A43] m-0">
-                        Simulation Result
-                      </h3>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <Card className="lg:col-span-6">
+                <SectionHead
+                  icon={<TrendingUp className="w-[18px] h-[18px]" />}
+                  title="Simulation result"
+                  sub={`Monte Carlo · ${sim.iterations.toLocaleString()} iterations`}
+                  right={
+                    <div className="flex items-center gap-3">
+                      <StatusChip tone={sim.calibrated ? 'ok' : 'warn'}>
                         {sim.calibrated ? 'Calibrated' : 'Uncalibrated'}
-                      </span>
+                      </StatusChip>
                       {sim.bottleneck_department && (
-                        <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                        <StatusChip tone="bad">
                           Bottleneck: {sim.bottleneck_department}
-                        </span>
+                        </StatusChip>
                       )}
                     </div>
-                  </div>
+                  }
+                />
 
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="bg-[#F2F7FB] p-3 rounded-lg border border-[#E2EAF2]">
-                      <span className="text-2xl font-bold text-[#102A43] block">
-                        {sim.median_completion_days}d
-                      </span>
-                      <span className="text-slate-500">Median Completion</span>
-                    </div>
-                    <div className="bg-[#F2F7FB] p-3 rounded-lg border border-[#E2EAF2]">
-                      <span className="text-2xl font-bold text-[#102A43] block">
-                        {sim.p90_completion_days}d
-                      </span>
-                      <span className="text-slate-500">P90 Risk Scenario</span>
-                    </div>
-                    <div className="bg-[#F2F7FB] p-3 rounded-lg border border-[#E2EAF2]">
-                      <span className="text-2xl font-bold text-[#102A43] block">
-                        {sim.optimistic_completion_days}d
-                      </span>
-                      <span className="text-slate-500">Optimistic Estimate</span>
-                    </div>
-                    <div className="bg-[#F2F7FB] p-3 rounded-lg border border-[#E2EAF2]">
-                      <span className="text-2xl font-bold text-[#102A43] block">
-                        {sim.pessimistic_completion_days}d
-                      </span>
-                      <span className="text-slate-500">Pessimistic Scenario</span>
-                    </div>
+                <div className="grid grid-cols-2 border border-[#E5E5E0] rounded-[6px] divide-x divide-y divide-[#E5E5E0] bg-[#F7F7F5]">
+                  <div className="p-4">
+                    <span className="text-[22px] font-semibold tracking-[-0.02em] text-[#141413] block tabular-nums">
+                      {sim.median_completion_days}d
+                    </span>
+                    <span className="text-[12px] text-[#52524E]">Median completion</span>
+                  </div>
+                  <div className="p-4">
+                    <span className="text-[22px] font-semibold tracking-[-0.02em] text-[#141413] block tabular-nums">
+                      {sim.p90_completion_days}d
+                    </span>
+                    <span className="text-[12px] text-[#52524E]">P90 risk scenario</span>
+                  </div>
+                  <div className="p-4">
+                    <span className="text-[22px] font-semibold tracking-[-0.02em] text-[#141413] block tabular-nums">
+                      {sim.optimistic_completion_days}d
+                    </span>
+                    <span className="text-[12px] text-[#52524E]">Optimistic estimate</span>
+                  </div>
+                  <div className="p-4">
+                    <span className="text-[22px] font-semibold tracking-[-0.02em] text-[#141413] block tabular-nums">
+                      {sim.pessimistic_completion_days}d
+                    </span>
+                    <span className="text-[12px] text-[#52524E]">Pessimistic scenario</span>
                   </div>
                 </div>
-              </div>
+              </Card>
             </>
           )}
         </div>

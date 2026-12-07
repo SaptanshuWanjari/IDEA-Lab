@@ -85,10 +85,14 @@ const pageDescriptions: Partial<Record<Page, string>> = {
 
 const pagesWithOwnH1 = new Set<Page>([
   "dashboard",
+  "regulations",
   "map-tasks",
   "regulation-detail",
   "digital-twin",
+  "evidence",
+  "reports",
   "map-review",
+  "users",
   "settings",
 ])
 

@@ -24,6 +24,13 @@ import { api } from '../lib/api'
 import type { MAPOut } from '../lib/types'
 import { StatusChip, EmptyState } from '../components/ui'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/Select'
+import {
   OFFICERS,
   enrichBackendMap,
   type KanbanTask,
@@ -1024,69 +1031,75 @@ export default function MapTasksPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <select
-            aria-label="Filter by department"
-            value={selectedDept}
-            onChange={e => setSelectedDept(e.target.value)}
-            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-          >
-            <option value="All">All departments</option>
-            {availableDepts.map(d => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
+          <Select value={selectedDept} onValueChange={setSelectedDept}>
+            <SelectTrigger aria-label="Filter by department" className="min-w-[144px]">
+              <SelectValue placeholder="All departments" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All departments</SelectItem>
+              {availableDepts.map(d => (
+                <SelectItem key={d} value={d}>
+                  {d}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Filter by priority"
-            value={selectedPriority}
-            onChange={e => setSelectedPriority(e.target.value)}
-            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-          >
-            <option value="All">All priorities</option>
-            <option value="Critical">Critical</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-          </select>
+          <Select value={selectedPriority} onValueChange={setSelectedPriority}>
+            <SelectTrigger aria-label="Filter by priority" className="min-w-[126px]">
+              <SelectValue placeholder="All priorities" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All priorities</SelectItem>
+              <SelectItem value="Critical">Critical</SelectItem>
+              <SelectItem value="High">High</SelectItem>
+              <SelectItem value="Medium">Medium</SelectItem>
+              <SelectItem value="Low">Low</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Filter by owner"
-            value={selectedOwner}
-            onChange={e => setSelectedOwner(e.target.value)}
-            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-          >
-            <option value="All">All owners</option>
-            {availableOwners.map(o => (
-              <option key={o.id} value={o.name}>
-                {o.name}
-              </option>
-            ))}
-          </select>
+          <Select value={selectedOwner} onValueChange={setSelectedOwner}>
+            <SelectTrigger aria-label="Filter by owner" className="min-w-[124px]">
+              <SelectValue placeholder="All owners" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All owners</SelectItem>
+              {availableOwners.map(o => (
+                <SelectItem key={o.id} value={o.name}>
+                  {o.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Filter by deadline"
+          <Select
             value={selectedDeadline}
-            onChange={e => setSelectedDeadline(e.target.value as 'All' | 'Overdue' | 'DueSoon')}
-            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
+            onValueChange={v => setSelectedDeadline(v as 'All' | 'Overdue' | 'DueSoon')}
           >
-            <option value="All">All deadlines</option>
-            <option value="Overdue">Overdue only</option>
-            <option value="DueSoon">Due within 7 days</option>
-          </select>
+            <SelectTrigger aria-label="Filter by deadline" className="min-w-[132px]">
+              <SelectValue placeholder="All deadlines" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All deadlines</SelectItem>
+              <SelectItem value="Overdue">Overdue only</SelectItem>
+              <SelectItem value="DueSoon">Due within 7 days</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="Sort tasks"
+          <Select
             value={sortBy}
-            onChange={e => setSortBy(e.target.value as 'deadline' | 'priority' | 'effort' | 'id')}
-            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
+            onValueChange={v => setSortBy(v as 'deadline' | 'priority' | 'effort' | 'id')}
           >
-            <option value="deadline">Sort: Deadline</option>
-            <option value="priority">Sort: Priority</option>
-            <option value="effort">Sort: Est. days</option>
-            <option value="id">Sort: Task ID</option>
-          </select>
+            <SelectTrigger aria-label="Sort tasks" className="min-w-[138px]">
+              <SelectValue placeholder="Sort: Deadline" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="deadline">Sort: Deadline</SelectItem>
+              <SelectItem value="priority">Sort: Priority</SelectItem>
+              <SelectItem value="effort">Sort: Est. days</SelectItem>
+              <SelectItem value="id">Sort: Task ID</SelectItem>
+            </SelectContent>
+          </Select>
 
           {hasActiveFilters && (
             <button
