@@ -8,6 +8,7 @@ import {
 import Sidebar from "./components/Sidebar"
 import Header from "./components/Header"
 import CommandPalette from "./components/CommandPalette"
+import DemoModal from "./components/DemoModal"
 import {
   ToastContainer,
   type ToastMessage,
@@ -27,7 +28,18 @@ import UsersPage from "./pages/UsersPage"
 import { api } from "./lib/api"
 import type { UserOut } from "./lib/types"
 
-export type Page = "dashboard" | "regulations" | "regulation-detail" | "digital-twin" | "map-tasks" | "map-review" | "evidence" | "reports" | "users" | "settings" | "login"
+export type Page =
+  | "dashboard"
+  | "regulations"
+  | "regulation-detail"
+  | "digital-twin"
+  | "map-tasks"
+  | "map-review"
+  | "evidence"
+  | "reports"
+  | "users"
+  | "settings"
+  | "login"
 
 export interface NavCtx {
   navigate: (page: Page, id?: string) => void
@@ -50,7 +62,7 @@ export const AppCtx = createContext<NavCtx>({
 export const useApp = () => useContext(AppCtx)
 
 const pageTitles: Record<Page, string> = {
-  dashboard: "Dashboard",
+  dashboard: "Overview",
   regulations: "Regulations",
   "regulation-detail": "Regulation Detail",
   "digital-twin": "Digital Twin",
@@ -62,6 +74,23 @@ const pageTitles: Record<Page, string> = {
   settings: "Settings",
   login: "Login",
 }
+
+const pageDescriptions: Partial<Record<Page, string>> = {
+  regulations: "RBI circulars ledger, obligation extraction, and MAP generation.",
+  "map-tasks": "Measurable Action Points assigned across bank departments.",
+  evidence: "Submitted evidence files and maker-checker review status.",
+  reports: "Snapshot audit packages ready for regulatory inspection.",
+  users: "Compliance officers, reviewers, and role access.",
+}
+
+const pagesWithOwnH1 = new Set<Page>([
+  "dashboard",
+  "map-tasks",
+  "regulation-detail",
+  "digital-twin",
+  "map-review",
+  "settings",
+])
 
 const sidebarPage: Record<Page, Page> = {
   dashboard: "dashboard",
@@ -84,6 +113,9 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true)
   const [toasts, setToasts] = useState<ToastMessage[]>([])
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem("pravah_sidebar_collapsed") === "true"
@@ -125,7 +157,11 @@ export default function App() {
     setSelectedId(id ?? null)
   }, [])
 
-  // Check session on mount
+  const handleRefresh = useCallback(() => {
+    setRefreshKey((k) => k + 1)
+    toast("info", "Data refreshed", "Reloaded latest changes from server.")
+  }, [toast])
+
   useEffect(() => {
     const checkSession = async () => {
       if (import.meta.env.DEV && !sessionStorage.getItem("dev-started")) {
@@ -136,18 +172,22 @@ export default function App() {
           /* ignore */
         }
       }
-      api
-        .get<UserOut>("/auth/me")
-        .then((u) => setUser(u))
-        .catch(() => setUser(null))
-        .finally(() => setAuthLoading(false))
+      try {
+        const u = await api.get<UserOut>("/auth/me")
+        setUser(u)
+      } catch (err) {
+        console.debug("[Auth] Session check failed:", err)
+        setUser(null)
+      } finally {
+        setAuthLoading(false)
+      }
     }
     checkSession()
   }, [])
 
-  // Listen for navigate-to-login event from api.ts 401 handler
   useEffect(() => {
     const handler = () => {
+      console.debug("[Auth] navigate-to-login event received")
       setUser(null)
       setCurrentPage("login")
     }
@@ -155,7 +195,6 @@ export default function App() {
     return () => window.removeEventListener("navigate-to-login", handler)
   }, [])
 
-  // Cmd+K palette and Cmd+B sidebar toggle
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -172,28 +211,13 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div
-        className="pv-app"
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: "var(--ink)" }}>
+      <div className="pv-app min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-[20px] font-semibold text-[#141413] tracking-tight">
             PravahOS
           </div>
-          <div
-            style={{
-              fontSize: 11,
-              letterSpacing: "0.12em",
-              color: "var(--teal)",
-              marginTop: 6,
-            }}
-          >
-            VERIFYING SESSION…
+          <div className="text-[13px] text-[#6B6B65] mt-1">
+            Verifying session...
           </div>
         </div>
       </div>
@@ -206,7 +230,7 @@ export default function App() {
         onLogin={(u) => {
           setUser(u)
           setCurrentPage("dashboard")
-          toast("success", "Signed in successfully", `Welcome back, ${u.email}`)
+          toast("success", "Signed in", `Signed in as ${u.email}`)
         }}
       />
     )
@@ -221,13 +245,6 @@ export default function App() {
     setUser(null)
     setCurrentPage("login")
   }
-
-  const [refreshKey, setRefreshKey] = useState(0)
-
-  const handleRefresh = useCallback(() => {
-    setRefreshKey((k) => k + 1)
-    toast("info", "Data refreshed", "Reloaded latest changes from server.")
-  }, [toast])
 
   const ctx: NavCtx = {
     navigate: navigate as NavCtx["navigate"],
@@ -263,67 +280,76 @@ export default function App() {
     }
   }
 
+  const needsShellH1 = !pagesWithOwnH1.has(currentPage)
+
   return (
     <AppCtx.Provider value={ctx}>
-      <div className="pv-app flex min-h-screen" style={{ width: "100%" }}>
+      <div className="pv-app flex min-h-screen w-full">
         <Sidebar
           currentPage={sidebarPage[currentPage]}
           onNavigate={(p) => navigate(p)}
           onLogout={handleLogout}
           onPalette={() => setPaletteOpen(true)}
           collapsed={sidebarCollapsed}
+          mobileOpen={mobileNavOpen}
+          onCloseMobile={() => setMobileNavOpen(false)}
         />
 
         <div
-          className={`pv-main flex-1 flex flex-col ${
+          className={`pv-main flex-1 flex flex-col min-h-screen min-w-0 ${
             sidebarCollapsed ? "sidebar-collapsed" : ""
           }`}
-          style={{
-            marginLeft: sidebarCollapsed
-              ? "var(--sidebar-collapsed-width, 68px)"
-              : "var(--sidebar-width, 220px)",
-            minHeight: "100vh",
-            minWidth: 0,
-            transition: "margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1)",
-          }}
         >
           <Header
             title={pageTitles[currentPage]}
             onPaletteOpen={() => setPaletteOpen(true)}
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebar={toggleSidebar}
+            onOpenMobileNav={() => setMobileNavOpen(true)}
             onLogout={handleLogout}
             onRefresh={handleRefresh}
+            demoOpen={demoOpen}
+            onDemoOpen={() => setDemoOpen(true)}
+            onDemoClose={() => setDemoOpen(false)}
           />
-          <main
-            className="flex-1 flex flex-col"
-            style={{ padding: "16px 24px 40px", width: "100%", minWidth: 0 }}
-          >
-            <div key={`${currentPage}-${refreshKey}`} className="pv-rise flex-1 flex flex-col">
-              {renderPage()}
-            </div>
-            <footer
-              style={{
-                marginTop: 32,
-                paddingTop: 14,
-                borderTop: "1px solid var(--line)",
-                fontSize: 11,
-                letterSpacing: "0.06em",
-                color: "var(--faint)",
-                display: "flex",
-                justifyContent: "space-between",
-              }}
-            >
-              <span>PRAVAHOS · AUDIT TRAIL ENABLED · ALL ACTIONS LOGGED</span>
-              
-            </footer>
-          </main>
+
+          <div className="pv-sheet flex-1 flex flex-col min-w-0">
+            <main className="flex-1 flex flex-col px-5 py-6 md:px-6 min-w-0">
+              {needsShellH1 && (
+                <div className="mb-5">
+                  <h1 className="pv-h1">{pageTitles[currentPage]}</h1>
+                  {pageDescriptions[currentPage] && (
+                    <p className="pv-sub">{pageDescriptions[currentPage]}</p>
+                  )}
+                </div>
+              )}
+              <div
+                key={`${currentPage}-${refreshKey}`}
+                className="flex-1 flex flex-col min-w-0"
+              >
+                {renderPage()}
+              </div>
+              <footer className="mt-8 pt-4 border-t border-[#E5E5E0] flex items-center justify-between text-[12px] text-[#6B6B65]">
+                <span>PravahOS audit trail enabled. All officer actions are logged.</span>
+              </footer>
+            </main>
+          </div>
         </div>
 
         <CommandPalette
           open={paletteOpen}
           onClose={() => setPaletteOpen(false)}
           onNavigate={navigate}
+        />
+
+        <DemoModal
+          open={demoOpen}
+          onClose={() => setDemoOpen(false)}
+          onComplete={() => {
+            setDemoOpen(false)
+            handleRefresh()
+            navigate("map-tasks")
+          }}
         />
 
         <ToastContainer toasts={toasts} onRemove={removeToast} />

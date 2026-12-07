@@ -196,7 +196,7 @@ async def generate_maps(
 
     # Vector ingestion
     vector_store = HybridVectorStore(settings.qdrant_url)
-    EmbeddingService(vector_store).ingest(str(regulation_id), doc, doc_class)
+    EmbeddingService(vector_store).ingest(str(regulation_id), doc, doc_class, demo_mode=demo)
 
     import traceback
 

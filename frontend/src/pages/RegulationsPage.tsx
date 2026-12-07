@@ -23,17 +23,6 @@ export default function RegulationsPage() {
   const [uploading, setUploading] = useState(false)
   const [showCleanDbModal, setShowCleanDbModal] = useState(false)
 
-  // Handle navigation from DemoModal
-  useEffect(() => {
-    const handler = (e: CustomEvent) => {
-      if (e.detail?.regId) {
-        navigate('regulation-detail', e.detail.regId)
-      }
-    }
-    window.addEventListener('navigate-to-regulation', handler as EventListener)
-    return () => window.removeEventListener('navigate-to-regulation', handler as EventListener)
-  }, [navigate])
-
   const {
     data: regulations,
     loading,

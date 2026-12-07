@@ -11,8 +11,10 @@ async function refreshTokens(): Promise<boolean> {
       method: "POST",
       credentials: "include",
     })
+    console.debug("[Auth] Refresh response:", res.status, res.ok)
     return res.ok
-  } catch {
+  } catch (err) {
+    console.debug("[Auth] Refresh error:", err)
     return false
   } finally {
     _isRefreshing = false
@@ -44,6 +46,8 @@ async function request<T>(
     })
 
   let res = await doFetch()
+
+  console.debug("[Auth] Request to", path, "status:", res.status)
 
   if (res.status === 401) {
     const refreshed = await refreshTokens()

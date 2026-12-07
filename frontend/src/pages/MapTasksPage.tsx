@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   ListTodo,
   ExternalLink,
-  ChevronRight,
   ArrowUpRight,
   AlertTriangle,
 } from 'lucide-react'
@@ -23,12 +22,9 @@ import { useApp } from '../App'
 import { useApi } from '../hooks/useApi'
 import { api } from '../lib/api'
 import type { MAPOut } from '../lib/types'
-import { Card, SectionHead, StatusChip, EmptyState } from '../components/ui'
+import { StatusChip, EmptyState } from '../components/ui'
 import {
-  DEMO_MAPS,
-  DEPARTMENTS,
   OFFICERS,
-  CIRCULARS,
   enrichBackendMap,
   type KanbanTask,
   type PriorityLevel,
@@ -36,97 +32,77 @@ import {
   type Officer,
 } from '../data/mapDemoData'
 
-// Column workflow metadata
 interface ColumnMeta {
   id: WorkflowStatus
   label: string
   sub: string
-  dotColor: string
-  borderColor: string
-  bgWash: string
+  dotClass: string
 }
 
 const COLUMNS: ColumnMeta[] = [
   {
     id: 'Pending',
     label: 'Pending',
-    sub: 'Intake & awaiting assignment',
-    dotColor: '#94A3B8',
-    borderColor: '#94A3B8',
-    bgWash: '#F8FAFC',
+    sub: 'Intake and awaiting assignment',
+    dotClass: 'bg-[#6B6B65]',
   },
   {
     id: 'InProgress',
     label: 'In Progress',
     sub: 'Active remediation underway',
-    dotColor: '#3B82F6',
-    borderColor: '#3B82F6',
-    bgWash: '#F8FAFC',
+    dotClass: 'bg-[#D97706]',
   },
   {
     id: 'Completed',
     label: 'Completed',
-    sub: 'Evidence verified & sign-off',
-    dotColor: '#0D9488',
-    borderColor: '#0D9488',
-    bgWash: '#F8FAFC',
+    sub: 'Evidence verified and signed off',
+    dotClass: 'bg-[#0D9488]',
   },
   {
     id: 'Rejected',
     label: 'Rejected',
-    sub: 'Returned for revision / rejected',
-    dotColor: '#EF4444',
-    borderColor: '#EF4444',
-    bgWash: '#F8FAFC',
+    sub: 'Returned for revision',
+    dotClass: 'bg-[#B91C1C]',
   },
 ]
 
-// Priority badge rendering
-function PriorityBadge({ priority }: { priority: PriorityLevel }) {
-  switch (priority) {
-    case 'Critical':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />
-          Critical
-        </span>
-      )
-    case 'High':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-red-50 text-red-700 border border-red-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-          High
-        </span>
-      )
-    case 'Medium':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-          Medium
-        </span>
-      )
-    case 'Low':
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
-          Low
-        </span>
-      )
+function PriorityIndicator({ priority }: { priority: PriorityLevel }) {
+  const styles: Record<PriorityLevel, { text: string; dot: string }> = {
+    Critical: { text: 'text-[#991B1B]', dot: 'bg-[#991B1B]' },
+    High: { text: 'text-[#B91C1C]', dot: 'bg-[#B91C1C]' },
+    Medium: { text: 'text-[#92400E]', dot: 'bg-[#D97706]' },
+    Low: { text: 'text-[#52524E]', dot: 'bg-[#8A8A82]' },
   }
+  const s = styles[priority] ?? styles.Low
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap ${s.text}`}>
+      <span className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${s.dot}`} aria-hidden="true" />
+      <span>{priority}</span>
+    </span>
+  )
 }
 
-// Error banner component
+function statusChipTone(status: WorkflowStatus): 'ok' | 'bad' | 'warn' | 'neutral' {
+  if (status === 'Completed') return 'ok'
+  if (status === 'Rejected') return 'bad'
+  if (status === 'InProgress') return 'warn'
+  return 'neutral'
+}
+
 function ErrorBanner({ msg, onRetry }: { msg: string; onRetry: () => void }) {
   return (
-    <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 mb-4 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2 text-xs font-medium text-red-700">
-        <AlertCircle className="w-4 h-4 shrink-0" />
+    <div
+      role="alert"
+      className="bg-[#FEF2F2] border border-[#FECACA] rounded-md px-4 py-3 flex items-center justify-between gap-3"
+    >
+      <div className="flex items-center gap-2 text-[13px] font-medium text-[#991B1B]">
+        <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{msg}</span>
       </div>
       <button
+        type="button"
         onClick={onRetry}
-        className="px-3 py-1 rounded-md border border-red-300 bg-white hover:bg-red-100/50 text-red-700 text-xs font-semibold transition-colors cursor-pointer"
+        className="px-3 h-7 rounded border border-[#FECACA] bg-white hover:bg-[#FEF2F2] text-[#991B1B] text-[12px] font-medium transition-colors cursor-pointer"
       >
         Retry
       </button>
@@ -134,7 +110,6 @@ function ErrorBanner({ msg, onRetry }: { msg: string; onRetry: () => void }) {
   )
 }
 
-// Task Detail Drawer
 function TaskDetailDrawer({
   task,
   onClose,
@@ -153,70 +128,77 @@ function TaskDetailDrawer({
   const [rejectReason, setRejectReason] = useState('')
   const [showRejectBox, setShowRejectBox] = useState(false)
 
+  useEffect(() => {
+    if (!task) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [task, onClose])
+
   if (!task) return null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden flex justify-end">
-      {/* Backdrop */}
+    <div
+      className="fixed inset-0 z-50 overflow-hidden flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`MAP details for ${task.id}`}
+    >
       <div
-        className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#141413]/40"
         onClick={onClose}
+        aria-hidden="true"
       />
 
-      {/* Drawer content */}
-      <div className="relative w-full max-w-xl bg-white h-full shadow-2xl flex flex-col border-l border-[#E2EAF2] z-10 animate-in slide-in-from-right duration-200">
-        {/* Drawer Header */}
-        <div className="px-6 py-4.5 border-b border-[#E2EAF2] flex items-center justify-between bg-white shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+      <div className="relative w-full max-w-xl bg-white h-full shadow-[var(--shadow-pop)] flex flex-col border-l border-[#E5E5E0] z-10">
+        <div className="px-6 py-4 border-b border-[#E5E5E0] flex items-center justify-between bg-white shrink-0">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="font-mono text-[12px] font-medium text-[#52524E] bg-[#F7F7F5] border border-[#E5E5E0] px-2 py-0.5 rounded">
               {task.id}
             </span>
-            <PriorityBadge priority={task.priority} />
-            <StatusChip tone={task.status === 'Completed' ? 'ok' : task.status === 'Rejected' ? 'bad' : task.status === 'InProgress' ? 'info' : 'neutral'}>
+            <PriorityIndicator priority={task.priority} />
+            <StatusChip tone={statusChipTone(task.status)}>
               {task.status === 'InProgress' ? 'In Progress' : task.status}
             </StatusChip>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded flex items-center justify-center text-[#6B6B65] hover:text-[#141413] hover:bg-[#F2F2EE] transition-colors cursor-pointer"
             aria-label="Close drawer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* Drawer Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6 pv-kanban-scroll">
-          {/* Title & Circular */}
           <div>
-            <div className="text-xs font-semibold text-[#0D9488] mb-1.5 flex items-center gap-1.5">
+            <div className="text-[12.5px] font-medium text-[#0F766E] mb-1.5 flex items-center gap-1.5 flex-wrap">
               <span>{task.circular_title}</span>
-              <span className="text-slate-300">·</span>
-              <span className="text-slate-500 font-normal">{task.department} Department</span>
+              <span className="text-[#D0D0C8]" aria-hidden="true">·</span>
+              <span className="text-[#6B6B65] font-normal">{task.department}</span>
             </div>
-            <h2 className="text-[17px] font-bold text-[#102A43] leading-snug m-0">
+            <h2 className="text-[17px] font-semibold text-[#141413] leading-snug m-0">
               {task.description}
             </h2>
           </div>
 
-          {/* Quick Metadata Grid */}
-          <div className="grid grid-cols-2 gap-3.5 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2EAF2]">
+          <div className="grid grid-cols-2 gap-4 p-4 rounded-md bg-[#F7F7F5] border border-[#E5E5E0]">
             <div>
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+              <div className="text-[12px] font-medium text-[#6B6B65] mb-1.5">
                 Owner
               </div>
-              <div className="flex items-center gap-2">
-                <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-                  style={{ backgroundColor: task.owner.color }}
-                >
+              <div className="flex items-center gap-2.5">
+                <div className="w-6 h-6 rounded bg-[#EAEAE4] text-[#141413] flex items-center justify-center text-[11px] font-semibold shrink-0">
                   {task.owner.avatar}
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-800 m-0 leading-tight">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-[#141413] m-0 leading-tight truncate">
                     {task.owner.name}
                   </p>
-                  <p className="text-[10.5px] text-slate-500 m-0">
+                  <p className="text-[12px] text-[#6B6B65] m-0 truncate">
                     {task.owner.role}
                   </p>
                 </div>
@@ -224,35 +206,34 @@ function TaskDetailDrawer({
             </div>
 
             <div>
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                Deadline & Effort
+              <div className="text-[12px] font-medium text-[#6B6B65] mb-1.5">
+                Deadline and effort
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-700">
-                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <div className="flex items-center gap-1.5 text-[13px] text-[#141413] tabular-nums flex-wrap">
+                <Calendar className="w-3.5 h-3.5 text-[#6B6B65] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span className="font-medium">{task.due_label}</span>
                 {task.is_overdue && (
-                  <span className="text-[10.5px] font-bold text-red-600 bg-red-50 border border-red-200 px-1.5 rounded">
+                  <span className="text-[12px] font-medium text-[#B91C1C]">
                     +{task.overdue_days}d overdue
                   </span>
                 )}
               </div>
-              <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+              <div className="text-[12px] text-[#6B6B65] tabular-nums mt-0.5">
                 {task.estimated_days} days estimated effort
               </div>
             </div>
           </div>
 
-          {/* Source Clauses */}
           <div>
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-[#0D9488]" />
-              Regulatory Clauses
+            <h4 className="text-[13px] font-semibold text-[#141413] mb-2 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#0D9488]" strokeWidth={1.75} aria-hidden="true" />
+              <span>Regulatory clauses</span>
             </h4>
             <div className="flex flex-wrap gap-1.5">
               {task.source_clauses.map((clause, idx) => (
                 <span
                   key={idx}
-                  className="px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200"
+                  className="px-2.5 py-1 rounded text-[12px] font-mono font-medium bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0]"
                 >
                   {clause}
                 </span>
@@ -260,161 +241,168 @@ function TaskDetailDrawer({
             </div>
           </div>
 
-          {/* Evidence Required */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider m-0 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#0D9488]" />
-                Required Evidence
+              <h4 className="text-[13px] font-semibold text-[#141413] m-0 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#0D9488]" strokeWidth={1.75} aria-hidden="true" />
+                <span>Required evidence</span>
               </h4>
               <button
+                type="button"
                 onClick={() => onOpenEvidence(task.id)}
-                className="text-xs font-semibold text-[#0D9488] hover:text-[#0b7e73] inline-flex items-center gap-1 cursor-pointer"
+                className="text-[12.5px] font-medium text-[#0D9488] hover:text-[#0F766E] inline-flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer"
               >
-                <UploadCloud className="w-3.5 h-3.5" />
-                Upload in Vault
+                <UploadCloud className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Upload in Vault</span>
               </button>
             </div>
-            <div className="p-3 rounded-lg bg-teal-50/40 border border-teal-100 text-xs text-slate-700 leading-relaxed">
+            <div className="p-3.5 rounded bg-[#F7F7F5] border border-[#E5E5E0] text-[13px] text-[#52524E] leading-relaxed">
               {task.evidence_required}
             </div>
           </div>
 
-          {/* Quick Reassign Section */}
           <div>
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-              Reassign Officer
+            <h4 className="text-[13px] font-semibold text-[#141413] mb-2">
+              Reassign officer
             </h4>
             <div className="grid grid-cols-2 gap-2">
-              {OFFICERS.slice(0, 4).map(officer => (
-                <button
-                  key={officer.id}
-                  onClick={() => onReassign(task.id, officer)}
-                  className={`p-2 rounded-lg border text-left flex items-center gap-2 transition-all cursor-pointer ${
-                    task.owner.id === officer.id
-                      ? 'border-[#0D9488] bg-teal-50/50 ring-1 ring-[#0D9488]'
-                      : 'border-[#E2EAF2] hover:bg-slate-50'
-                  }`}
-                >
-                  <div
-                    className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
-                    style={{ backgroundColor: officer.color }}
+              {OFFICERS.slice(0, 4).map(officer => {
+                const isSelected = task.owner.id === officer.id
+                return (
+                  <button
+                    key={officer.id}
+                    type="button"
+                    onClick={() => onReassign(task.id, officer)}
+                    className={`p-2.5 rounded border text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'border-[#0D9488] bg-[#F0FDFA]'
+                        : 'border-[#E5E5E0] bg-white hover:bg-[#F7F7F5]'
+                    }`}
                   >
-                    {officer.avatar}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-800 m-0 truncate">
-                      {officer.name}
-                    </p>
-                    <p className="text-[10px] text-slate-400 m-0 truncate">
-                      {officer.dept}
-                    </p>
-                  </div>
-                </button>
-              ))}
+                    <div className="w-6 h-6 rounded bg-[#EAEAE4] text-[#141413] flex items-center justify-center text-[11px] font-semibold shrink-0">
+                      {officer.avatar}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[12.5px] font-medium text-[#141413] m-0 truncate">
+                        {officer.name}
+                      </p>
+                      <p className="text-[12px] text-[#6B6B65] m-0 truncate">
+                        {officer.dept}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
-          {/* Workflow Action Buttons */}
-          <div className="pt-2 border-t border-[#E2EAF2]">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
-              Workflow Status Actions
+          <div className="pt-4 border-t border-[#E5E5E0]">
+            <h4 className="text-[13px] font-semibold text-[#141413] mb-2.5">
+              Workflow actions
             </h4>
 
             <div className="flex flex-wrap gap-2">
               {task.status !== 'InProgress' && (
                 <button
+                  type="button"
                   onClick={() => onTransition(task.id, 'InProgress')}
-                  className="px-3.5 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="pv-btn-outline"
                 >
-                  <span>Move to In Progress</span>
+                  Move to In Progress
                 </button>
               )}
 
               {task.status !== 'Completed' && (
                 <button
+                  type="button"
                   onClick={() => onTransition(task.id, 'Completed')}
-                  className="px-3.5 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0b7e73] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="pv-btn-primary"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>Mark as Completed</span>
                 </button>
               )}
 
               {task.status !== 'Pending' && (
                 <button
+                  type="button"
                   onClick={() => onTransition(task.id, 'Pending')}
-                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="pv-btn-outline"
                 >
-                  <span>Return to Pending</span>
+                  Return to Pending
                 </button>
               )}
 
               {task.status !== 'Rejected' && (
                 <button
+                  type="button"
                   onClick={() => setShowRejectBox(!showRejectBox)}
-                  className="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-8 px-3 rounded bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>Return for Revision / Reject</span>
+                  <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Return for Revision</span>
                 </button>
               )}
             </div>
 
-            {/* Rejection justification prompt */}
             {showRejectBox && (
-              <div className="mt-3 p-3 rounded-lg bg-red-50/70 border border-red-200">
-                <label className="block text-[11px] font-semibold text-red-800 mb-1">
-                  Reason for Revision / Rejection (Maker-Checker Audit)
+              <div className="mt-3 p-3.5 rounded bg-[#FEF2F2] border border-[#FECACA]">
+                <label
+                  htmlFor="drawer-reject-reason"
+                  className="block text-[12px] font-medium text-[#991B1B] mb-1.5"
+                >
+                  Reason for revision or rejection
                 </label>
                 <textarea
+                  id="drawer-reject-reason"
                   value={rejectReason}
                   onChange={e => setRejectReason(e.target.value)}
                   placeholder="Explain required corrections or missing compliance evidence..."
                   rows={2}
-                  className="w-full text-xs p-2 rounded border border-red-300 bg-white text-slate-800 outline-none focus:ring-1 focus:ring-red-400"
+                  className="w-full text-[13px] p-2.5 rounded border border-[#FECACA] bg-white text-[#141413] outline-none focus:border-[#B91C1C]"
                 />
-                <div className="mt-2 flex justify-end gap-2">
+                <div className="mt-2.5 flex justify-end gap-2">
                   <button
+                    type="button"
                     onClick={() => setShowRejectBox(false)}
-                    className="px-2.5 py-1 text-xs text-slate-600 hover:text-slate-800 cursor-pointer"
+                    className="pv-btn-ghost"
                   >
                     Cancel
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       onTransition(task.id, 'Rejected', rejectReason || 'Returned for revision')
                       setShowRejectBox(false)
                       setRejectReason('')
                     }}
-                    className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded cursor-pointer transition-colors"
+                    className="h-8 px-3 bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[12.5px] font-medium rounded border-0 cursor-pointer transition-colors"
                   >
-                    Confirm Rejection
+                    Confirm rejection
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Audit History */}
-          <div className="pt-2 border-t border-[#E2EAF2]">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
-              Activity & Audit Trail
+          <div className="pt-4 border-t border-[#E5E5E0]">
+            <h4 className="text-[13px] font-semibold text-[#141413] mb-3">
+              Activity and audit trail
             </h4>
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {task.history?.map((event, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 text-xs">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#0D9488] mt-1.5 shrink-0" />
-                  <div className="flex-1">
-                    <p className="font-semibold text-slate-800 m-0">
+                <div key={idx} className="flex items-start gap-2.5 text-[13px]">
+                  <div className="w-1.5 h-1.5 rounded-[1px] bg-[#0D9488] mt-2 shrink-0" aria-hidden="true" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-[#141413] m-0">
                       {event.action}
                     </p>
                     {event.notes && (
-                      <p className="text-slate-500 text-[11.5px] m-0 mt-0.5">
+                      <p className="text-[#52524E] text-[12.5px] m-0 mt-0.5">
                         {event.notes}
                       </p>
                     )}
-                    <p className="text-[10px] text-slate-400 font-mono m-0 mt-0.5">
+                    <p className="text-[12px] text-[#6B6B65] tabular-nums m-0 mt-0.5">
                       {event.actor} · {event.timestamp}
                     </p>
                   </div>
@@ -424,18 +412,19 @@ function TaskDetailDrawer({
           </div>
         </div>
 
-        {/* Drawer Footer */}
-        <div className="px-6 py-3.5 border-t border-[#E2EAF2] bg-[#F8FAFC] flex items-center justify-between shrink-0">
+        <div className="px-6 py-3.5 border-t border-[#E5E5E0] bg-[#F7F7F5] flex items-center justify-between shrink-0">
           <button
+            type="button"
             onClick={() => onOpenReview(task.id)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D9488] hover:text-[#0b7e73] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0D9488] hover:text-[#0F766E] bg-transparent border-0 p-0 cursor-pointer"
           >
             <span>Open Full Maker-Checker Review</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg border border-[#E2EAF2] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="pv-btn-outline"
           >
             Close
           </button>
@@ -445,7 +434,6 @@ function TaskDetailDrawer({
   )
 }
 
-// Rejection / Confirmation Modal for Drag-and-Drop
 function ReasonModal({
   isOpen,
   title,
@@ -463,37 +451,56 @@ function ReasonModal({
 }) {
   const [reason, setReason] = useState('')
 
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [isOpen, onCancel])
+
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={onCancel} />
-      <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl border border-[#E2EAF2] p-5 z-10 animate-in zoom-in-95 duration-150">
-        <h3 className="text-sm font-bold text-[#102A43] m-0 mb-1">{title}</h3>
-        <p className="text-xs text-slate-500 m-0 mb-3.5">{subtitle}</p>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reason-modal-title"
+    >
+      <div className="fixed inset-0 bg-[#141413]/40" onClick={onCancel} aria-hidden="true" />
+      <div className="relative w-full max-w-md bg-white rounded-md shadow-[var(--shadow-pop)] border border-[#E5E5E0] p-5 z-10">
+        <h3 id="reason-modal-title" className="text-[15px] font-semibold text-[#141413] m-0 mb-1">
+          {title}
+        </h3>
+        <p className="text-[13px] text-[#52524E] m-0 mb-3.5">{subtitle}</p>
 
         <textarea
           value={reason}
           onChange={e => setReason(e.target.value)}
           placeholder="State reason or rationale for audit trail..."
           rows={3}
-          className="w-full text-xs p-2.5 rounded-lg border border-[#CBD5E1] bg-slate-50 focus:bg-white focus:border-[#0D9488] outline-none transition-colors"
+          aria-label="Audit justification"
+          className="w-full text-[13px] p-2.5 rounded border border-[#D0D0C8] bg-[#F7F7F5] focus:bg-white focus:border-[#0D9488] outline-none transition-colors"
           autoFocus
         />
 
         <div className="mt-4 flex items-center justify-end gap-2">
           <button
+            type="button"
             onClick={onCancel}
-            className="px-3.5 py-1.5 rounded-lg border border-[#E2EAF2] text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+            className="pv-btn-outline"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={() => {
               onConfirm(reason)
               setReason('')
             }}
-            className="px-4 py-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0b7e73] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="pv-btn-primary"
           >
             {confirmLabel}
           </button>
@@ -503,7 +510,6 @@ function ReasonModal({
   )
 }
 
-// Kanban Card Component
 function KanbanCard({
   task,
   isDragging,
@@ -524,7 +530,6 @@ function KanbanCard({
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Click outside to close menu
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -543,96 +548,101 @@ function KanbanCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
-      className={`pv-kanban-card group relative bg-white rounded-lg border border-[#E2EAF2] p-3 cursor-pointer shadow-xs select-none ${
+      className={`pv-kanban-card group relative bg-white rounded border border-[#E5E5E0] p-3.5 cursor-pointer select-none ${
         isDragging ? 'is-dragging' : ''
       }`}
     >
-      {/* Top row: Task ID + Priority Badge + Ellipsis Menu */}
-      <div className="flex items-center justify-between mb-1.5">
-        <span className="font-mono text-[11px] font-semibold text-slate-500 tracking-tight">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="font-mono text-[12px] font-medium text-[#6B6B65] tracking-tight">
           {task.id}
         </span>
-        <div className="flex items-center gap-1.5">
-          <PriorityBadge priority={task.priority} />
+        <div className="flex items-center gap-2">
+          <PriorityIndicator priority={task.priority} />
 
-          {/* Ellipsis Action Menu */}
           <div className="relative" ref={menuRef} onClick={e => e.stopPropagation()}>
             <button
+              type="button"
               onClick={() => setMenuOpen(!menuOpen)}
-              className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="w-6 h-6 rounded flex items-center justify-center text-[#6B6B65] hover:text-[#141413] hover:bg-[#F2F2EE] transition-colors cursor-pointer"
               aria-label="Card actions"
             >
-              <MoreVertical className="w-3.5 h-3.5" />
+              <MoreVertical className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-6 w-44 bg-white rounded-lg shadow-lg border border-[#E2EAF2] py-1 z-30 text-xs font-medium text-slate-700 animate-in fade-in-50 zoom-in-95 duration-100">
+              <div className="absolute right-0 top-7 w-44 bg-white rounded-md shadow-[var(--shadow-pop)] border border-[#E5E5E0] py-1 z-30 text-[12.5px] font-medium text-[#141413]">
                 <button
+                  type="button"
                   onClick={() => {
                     setMenuOpen(false)
                     onClick()
                   }}
-                  className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#F7F7F5] flex items-center gap-2 cursor-pointer"
                 >
-                  <FileText className="w-3.5 h-3.5 text-slate-400" />
-                  <span>View Details</span>
+                  <FileText className="w-3.5 h-3.5 text-[#6B6B65]" strokeWidth={1.75} />
+                  <span>View details</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setMenuOpen(false)
                     onOpenReview()
                   }}
-                  className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-[#0D9488] cursor-pointer"
+                  className="w-full px-3 py-1.5 text-left hover:bg-[#F7F7F5] flex items-center gap-2 text-[#0D9488] cursor-pointer"
                 >
-                  <ExternalLink className="w-3.5 h-3.5 text-[#0D9488]" />
-                  <span>Review Queue</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-[#0D9488]" strokeWidth={1.75} />
+                  <span>Review queue</span>
                 </button>
 
-                <div className="my-1 border-t border-slate-100" />
-                <div className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400">
+                <div className="my-1 border-t border-[#EFEFEA]" />
+                <div className="px-3 py-1 text-[12px] font-medium text-[#6B6B65]">
                   Move to
                 </div>
 
                 {task.status !== 'Pending' && (
                   <button
+                    type="button"
                     onClick={() => {
                       setMenuOpen(false)
                       onQuickTransition('Pending')
                     }}
-                    className="w-full px-3 py-1 text-left hover:bg-slate-50 text-slate-600 cursor-pointer"
+                    className="w-full px-3 py-1.5 text-left hover:bg-[#F7F7F5] text-[#52524E] cursor-pointer"
                   >
                     Pending
                   </button>
                 )}
                 {task.status !== 'InProgress' && (
                   <button
+                    type="button"
                     onClick={() => {
                       setMenuOpen(false)
                       onQuickTransition('InProgress')
                     }}
-                    className="w-full px-3 py-1 text-left hover:bg-slate-50 text-blue-600 cursor-pointer"
+                    className="w-full px-3 py-1.5 text-left hover:bg-[#F7F7F5] text-[#92400E] cursor-pointer"
                   >
                     In Progress
                   </button>
                 )}
                 {task.status !== 'Completed' && (
                   <button
+                    type="button"
                     onClick={() => {
                       setMenuOpen(false)
                       onQuickTransition('Completed')
                     }}
-                    className="w-full px-3 py-1 text-left hover:bg-slate-50 text-[#0D9488] cursor-pointer"
+                    className="w-full px-3 py-1.5 text-left hover:bg-[#F7F7F5] text-[#0F766E] cursor-pointer"
                   >
                     Completed
                   </button>
                 )}
                 {task.status !== 'Rejected' && (
                   <button
+                    type="button"
                     onClick={() => {
                       setMenuOpen(false)
                       onQuickTransition('Rejected')
                     }}
-                    className="w-full px-3 py-1 text-left hover:bg-slate-50 text-red-600 cursor-pointer"
+                    className="w-full px-3 py-1.5 text-left hover:bg-[#F7F7F5] text-[#B91C1C] cursor-pointer"
                   >
                     Rejected / Revision
                   </button>
@@ -643,79 +653,71 @@ function KanbanCard({
         </div>
       </div>
 
-      {/* Task Title (strongest visual weight) */}
-      <h3 className="text-[13.5px] font-semibold text-[#102A43] m-0 mb-1 leading-snug line-clamp-2 group-hover:text-[#0D9488] transition-colors">
+      <h3 className="text-[13.5px] font-semibold text-[#141413] m-0 mb-1 leading-snug line-clamp-2 group-hover:text-[#0D9488] transition-colors">
         {task.description}
       </h3>
 
-      {/* Associated Circular / Department (secondary text) */}
-      <p className="text-[11.5px] text-slate-500 m-0 mb-2 truncate">
+      <p className="text-[12px] text-[#52524E] m-0 mb-3 truncate">
         {task.circular_title}
       </p>
 
-      {/* Full-width divider line */}
-      <div className="border-t border-[#E2EAF2] my-2.5" />
-
-      {/* Owner & Deadline Row (two columns matching reference mockup) */}
-      <div className="flex items-center justify-between text-xs py-0.5">
-        {/* Left: Owner avatar + name + 'Owner' */}
-        <div className="flex items-center gap-2 min-w-0 pr-2">
+      <div className="border-t border-[#EFEFEA] pt-2.5 flex items-center justify-between gap-2 text-[12px]">
+        <div className="flex items-center gap-2 min-w-0">
           <div
-            className="w-6 h-6 rounded-full flex items-center justify-center text-[9.5px] font-bold text-white shrink-0 shadow-2xs"
-            style={{ backgroundColor: task.owner.color }}
+            className="w-6 h-6 rounded bg-[#EAEAE4] text-[#141413] flex items-center justify-center text-[11px] font-semibold shrink-0"
             title={`${task.owner.name} (${task.owner.role})`}
           >
             {task.owner.avatar}
           </div>
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-slate-800 m-0 truncate leading-tight">
+            <p className="text-[12.5px] font-medium text-[#141413] m-0 truncate leading-tight">
               {task.owner.name}
             </p>
-            <p className="text-[10px] text-slate-400 m-0 font-medium leading-tight mt-0.5">
-              Owner
+            <p className="text-[12px] text-[#6B6B65] m-0 truncate leading-tight">
+              {task.department}
             </p>
           </div>
         </div>
 
-        {/* Right: Deadline + Overdue / Status subtext */}
-        <div className="text-right shrink-0">
+        <div className="text-right shrink-0 tabular-nums">
           <p
-            className={`text-[12px] font-bold m-0 leading-tight ${
-              task.is_overdue ? 'text-red-600' : 'text-slate-700'
+            className={`text-[12.5px] font-medium m-0 leading-tight ${
+              task.is_overdue ? 'text-[#B91C1C]' : 'text-[#141413]'
             }`}
           >
             {task.due_label}
           </p>
-          <p className="text-[10px] text-slate-400 m-0 font-medium leading-tight mt-0.5">
+          <p
+            className={`text-[12px] m-0 leading-tight ${
+              task.is_overdue ? 'text-[#B91C1C]' : 'text-[#6B6B65]'
+            }`}
+          >
             {task.is_overdue
-              ? `Overdue by ${task.overdue_days} days`
+              ? `+${task.overdue_days}d late`
               : task.due_in_days === 0
-              ? 'Due today'
-              : task.due_in_days != null
-              ? `Due in ${task.due_in_days} days`
-              : 'On track'}
+                ? 'Due today'
+                : task.due_in_days != null
+                  ? `In ${task.due_in_days}d`
+                  : 'On track'}
           </p>
         </div>
       </div>
 
-      {/* Quiet Footer: Estimated Effort + Arrow action */}
-      <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono pt-2 mt-2 border-t border-slate-100">
+      <div className="flex items-center justify-between text-[12px] text-[#6B6B65] pt-2 mt-2.5 border-t border-[#EFEFEA] tabular-nums">
         <div className="flex items-center gap-1.5">
-          <Clock className="w-3 h-3 text-slate-400" />
-          <span>{task.estimated_days} days estimated effort</span>
+          <Clock className="w-3.5 h-3.5 text-[#6B6B65]" strokeWidth={1.75} aria-hidden="true" />
+          <span>{task.estimated_days}d effort</span>
         </div>
-        <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0D9488] transition-colors" />
+        <ArrowUpRight className="w-4 h-4 text-[#6B6B65] group-hover:text-[#0D9488] transition-colors" strokeWidth={1.75} aria-hidden="true" />
       </div>
     </div>
   )
 }
 
-// Main Page Component
 export default function MapTasksPage() {
   const { navigate, selectedId } = useApp()
   const [view, setView] = useState<'kanban' | 'list'>('kanban')
 
-  // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedOwner, setSelectedOwner] = useState<string>('All')
   const [selectedPriority, setSelectedPriority] = useState<string>('All')
@@ -723,20 +725,17 @@ export default function MapTasksPage() {
   const [selectedDeadline, setSelectedDeadline] = useState<'All' | 'Overdue' | 'DueSoon'>('All')
   const [sortBy, setSortBy] = useState<'deadline' | 'priority' | 'effort' | 'id'>('deadline')
 
-  // Interactive Drag & Drop / Selection State
   const [tasks, setTasks] = useState<KanbanTask[]>([])
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null)
   const [dragOverCol, setDragOverCol] = useState<WorkflowStatus | null>(null)
   const [activeDrawerTask, setActiveDrawerTask] = useState<KanbanTask | null>(null)
 
-  // Reason modal state (for drag into Rejected)
   const [reasonModal, setReasonModal] = useState<{
     isOpen: boolean
     taskId: string
     targetStatus: WorkflowStatus
   }>({ isOpen: false, taskId: '', targetStatus: 'Pending' })
 
-  // Backend API query
   const { data: apiMaps, loading, error, refetch } = useApi<MAPOut[]>(
     () => {
       const qs = selectedId ? `?regulation_id=${selectedId}` : ''
@@ -745,10 +744,8 @@ export default function MapTasksPage() {
     [selectedId],
   )
 
-  // Initialize and synchronize task dataset
   useEffect(() => {
     if (apiMaps !== undefined && apiMaps !== null) {
-      // Enrich backend MAP records directly; if empty, render empty board
       const enriched = apiMaps.map((m, idx) => enrichBackendMap(m, idx, OFFICERS))
       setTasks(enriched)
     } else if (error) {
@@ -756,10 +753,20 @@ export default function MapTasksPage() {
     }
   }, [apiMaps, error, selectedId])
 
-  // Filtered & Sorted Tasks
+  const availableDepts = useMemo(
+    () => Array.from(new Set(tasks.map(t => t.department).filter(Boolean))).sort(),
+    [tasks],
+  )
+  const availableOwners = useMemo(() => {
+    const map = new Map<string, Officer>()
+    for (const t of tasks) {
+      if (t.owner?.name && !map.has(t.owner.name)) map.set(t.owner.name, t.owner)
+    }
+    return Array.from(map.values())
+  }, [tasks])
+
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
-      // Text search: matches ID, title, circular, or owner
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase()
         const match =
@@ -771,25 +778,10 @@ export default function MapTasksPage() {
         if (!match) return false
       }
 
-      // Owner filter
-      if (selectedOwner !== 'All' && task.owner.name !== selectedOwner) {
-        return false
-      }
-
-      // Priority filter
-      if (selectedPriority !== 'All' && task.priority !== selectedPriority) {
-        return false
-      }
-
-      // Department filter
-      if (selectedDept !== 'All' && task.department !== selectedDept) {
-        return false
-      }
-
-      // Deadline filter
-      if (selectedDeadline === 'Overdue' && !task.is_overdue) {
-        return false
-      }
+      if (selectedOwner !== 'All' && task.owner.name !== selectedOwner) return false
+      if (selectedPriority !== 'All' && task.priority !== selectedPriority) return false
+      if (selectedDept !== 'All' && task.department !== selectedDept) return false
+      if (selectedDeadline === 'Overdue' && !task.is_overdue) return false
       if (selectedDeadline === 'DueSoon' && !(task.due_in_days != null && task.due_in_days <= 7)) {
         return false
       }
@@ -812,7 +804,6 @@ export default function MapTasksPage() {
     })
   }, [tasks, searchQuery, selectedOwner, selectedPriority, selectedDept, selectedDeadline, sortBy])
 
-  // Clear filters
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     selectedOwner !== 'All' ||
@@ -828,7 +819,6 @@ export default function MapTasksPage() {
     setSelectedDeadline('All')
   }
 
-  // Handle Drag & Drop status transition
   const handleDragStart = (taskId: string, e: React.DragEvent) => {
     e.dataTransfer.setData('text/plain', taskId)
     setDraggingTaskId(taskId)
@@ -841,7 +831,6 @@ export default function MapTasksPage() {
 
   const handleDrop = (targetCol: WorkflowStatus) => {
     if (!draggingTaskId) return
-
     const task = tasks.find(t => t.id === draggingTaskId)
     if (!task || task.status === targetCol) {
       setDraggingTaskId(null)
@@ -849,7 +838,6 @@ export default function MapTasksPage() {
       return
     }
 
-    // If moving to Rejected: Prompt for maker-checker justification
     if (targetCol === 'Rejected') {
       setReasonModal({
         isOpen: true,
@@ -861,13 +849,11 @@ export default function MapTasksPage() {
       return
     }
 
-    // Direct transition for other statuses
     updateTaskStatus(draggingTaskId, targetCol)
     setDraggingTaskId(null)
     setDragOverCol(null)
   }
 
-  // Update task status in local state
   const updateTaskStatus = (taskId: string, targetStatus: WorkflowStatus, reason?: string) => {
     setTasks(prev =>
       prev.map(t => {
@@ -892,13 +878,11 @@ export default function MapTasksPage() {
       }),
     )
 
-    // Also update active drawer if open
     if (activeDrawerTask && activeDrawerTask.id === taskId) {
       setActiveDrawerTask(prev => prev ? { ...prev, status: targetStatus } : null)
     }
   }
 
-  // Reassign task owner
   const handleReassign = (taskId: string, newOfficer: Officer) => {
     setTasks(prev =>
       prev.map(t => {
@@ -935,355 +919,377 @@ export default function MapTasksPage() {
     }
   }
 
-  // Badge count calculation: accurately reflects filtered vs total
-  const badgeLabel = hasActiveFilters
-    ? `Showing ${filteredTasks.length} of ${tasks.length} MAPs`
-    : `${tasks.length} MAPs`
+  const countsByStatus = useMemo(() => {
+    const counts: Record<WorkflowStatus, number> = {
+      Pending: 0,
+      InProgress: 0,
+      Completed: 0,
+      Rejected: 0,
+    }
+    for (const t of tasks) counts[t.status] += 1
+    return counts
+  }, [tasks])
+
+  const subtitle = selectedId
+    ? `Scoped to circular ${selectedId.slice(0, 12)}... · ${filteredTasks.length} of ${tasks.length} MAPs shown.`
+    : hasActiveFilters
+      ? `Showing ${filteredTasks.length} of ${tasks.length} Measurable Action Points.`
+      : `${tasks.length} Measurable Action Points tracked across owners and due dates.`
 
   return (
-    <div className="w-full">
-      <Card pad={true}>
-        {/* Section Header */}
-        <SectionHead
-          eyebrow="ACTION REGISTER"
-          title="MAP tasks"
-          badge={badgeLabel}
-          sub={
-            selectedId
-              ? `Scoped to circular folio ${selectedId.slice(0, 12)}… · Owners and due dates`
-              : 'Measurable Action Points · Owners, due dates, and maker–checker workflow.'
-          }
-          right={
-            <div className="inline-flex items-center gap-1 bg-[#F1F5F9] border border-[#E2EAF2] rounded-lg p-1">
-              <button
-                type="button"
-                onClick={() => setView('kanban')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  view === 'kanban'
-                    ? 'bg-[#0D9488] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <KanbanIcon className="w-3.5 h-3.5" />
-                <span>Kanban</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setView('list')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  view === 'list'
-                    ? 'bg-[#0D9488] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <LayoutList className="w-3.5 h-3.5" />
-                <span>List</span>
-              </button>
-            </div>
-          }
-        />
-
-        {error && <ErrorBanner msg={error} onRetry={refetch} />}
-
-        {/* Task Filtering Toolbar */}
-        <div className="bg-[#F8FAFC] border border-[#E2EAF2] rounded-xl p-3 mb-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Filter tasks, ID, circular..."
-              className="pv-input w-full pl-8.5 pr-7 h-8.5 text-xs bg-white"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Filter Dropdowns */}
-          <div className="flex items-center gap-2 flex-wrap text-xs">
-            {/* Department Filter */}
-            <select
-              value={selectedDept}
-              onChange={e => setSelectedDept(e.target.value)}
-              className="h-8.5 px-2.5 bg-white border border-[#E2EAF2] rounded-lg text-slate-700 text-xs font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-            >
-              <option value="All">All Departments</option>
-              {DEPARTMENTS.map(d => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-
-            {/* Priority Filter */}
-            <select
-              value={selectedPriority}
-              onChange={e => setSelectedPriority(e.target.value)}
-              className="h-8.5 px-2.5 bg-white border border-[#E2EAF2] rounded-lg text-slate-700 text-xs font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-            >
-              <option value="All">All Priorities</option>
-              <option value="Critical">Critical</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
-
-            {/* Owner Filter */}
-            <select
-              value={selectedOwner}
-              onChange={e => setSelectedOwner(e.target.value)}
-              className="h-8.5 px-2.5 bg-white border border-[#E2EAF2] rounded-lg text-slate-700 text-xs font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-            >
-              <option value="All">All Owners</option>
-              {OFFICERS.map(o => (
-                <option key={o.id} value={o.name}>
-                  {o.name} ({o.avatar})
-                </option>
-              ))}
-            </select>
-
-            {/* Deadline / Overdue Filter */}
-            <select
-              value={selectedDeadline}
-              onChange={e => setSelectedDeadline(e.target.value as 'All' | 'Overdue' | 'DueSoon')}
-              className="h-8.5 px-2.5 bg-white border border-[#E2EAF2] rounded-lg text-slate-700 text-xs font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-            >
-              <option value="All">All Deadlines</option>
-              <option value="Overdue">Overdue Only</option>
-              <option value="DueSoon">Due Within 7 Days</option>
-            </select>
-
-            {/* Sort Dropdown */}
-            <select
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value as 'deadline' | 'priority' | 'effort' | 'id')}
-              className="h-8.5 px-2.5 bg-white border border-[#E2EAF2] rounded-lg text-slate-700 text-xs font-medium outline-none focus:border-[#0D9488] cursor-pointer"
-            >
-              <option value="deadline">Sort: Deadline</option>
-              <option value="priority">Sort: Priority</option>
-              <option value="effort">Sort: Est. Days</option>
-              <option value="id">Sort: Task ID</option>
-            </select>
-
-            {/* Clear Filters Action */}
-            {hasActiveFilters && (
-              <button
-                onClick={clearFilters}
-                className="h-8.5 px-2.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-700 font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset</span>
-              </button>
-            )}
-          </div>
+    <div className="space-y-5 w-full">
+      {/* Page Title & View Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="pv-h1">MAP Tasks</h1>
+          <p className="pv-sub">{subtitle}</p>
         </div>
 
-        {loading ? (
-          <div className="flex flex-col gap-2.5 py-4">
-            {[1, 2, 3, 4, 5].map(i => (
-              <div key={i} className="h-14 bg-[#F1F5F9] rounded-lg animate-pulse" />
+        <div
+          role="group"
+          aria-label="Task view mode"
+          className="inline-flex items-center bg-[#F7F7F5] border border-[#E5E5E0] rounded p-0.5 self-start sm:self-auto shrink-0"
+        >
+          <button
+            type="button"
+            onClick={() => setView('kanban')}
+            aria-pressed={view === 'kanban'}
+            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-[3px] text-[13px] font-medium transition-colors cursor-pointer ${
+              view === 'kanban'
+                ? 'bg-white text-[#141413] border border-[#E5E5E0]'
+                : 'text-[#52524E] hover:text-[#141413] border border-transparent'
+            }`}
+          >
+            <KanbanIcon className="w-4 h-4 text-[#0D9488]" strokeWidth={1.75} aria-hidden="true" />
+            <span>Kanban</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('list')}
+            aria-pressed={view === 'list'}
+            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-[3px] text-[13px] font-medium transition-colors cursor-pointer ${
+              view === 'list'
+                ? 'bg-white text-[#141413] border border-[#E5E5E0]'
+                : 'text-[#52524E] hover:text-[#141413] border border-transparent'
+            }`}
+          >
+            <LayoutList className="w-4 h-4 text-[#0D9488]" strokeWidth={1.75} aria-hidden="true" />
+            <span>List</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Unified 4-cell Status Strip (matches Dashboard ledger) */}
+      <section
+        aria-label="MAP workflow status counts"
+        className="bg-white border border-[#E5E5E0] rounded-md grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E5E5E0]"
+      >
+        {COLUMNS.map(col => (
+          <div key={col.id} className="px-4 py-3.5">
+            <div className="flex items-center gap-2 text-[13px] font-medium text-[#52524E]">
+              <span className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${col.dotClass}`} aria-hidden="true" />
+              <span>{col.label}</span>
+            </div>
+            <div className="mt-1 text-[22px] font-semibold text-[#141413] tabular-nums leading-tight">
+              {countsByStatus[col.id]}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {error && <ErrorBanner msg={error} onRetry={refetch} />}
+
+      {/* Filter Toolbar */}
+      <div className="bg-[#F7F7F5] border border-[#E5E5E0] rounded-md p-2.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+        <div className="relative flex-1 min-w-[200px] lg:max-w-sm">
+          <Search className="w-4 h-4 text-[#6B6B65] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Filter tasks, ID, circular..."
+            aria-label="Filter MAP tasks"
+            className="w-full h-8.5 pl-9 pr-8 bg-white border border-[#D0D0C8] rounded text-[13px] text-[#141413] placeholder:text-[#6B6B65] focus:border-[#0D9488] outline-none transition-colors"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B6B65] hover:text-[#141413] cursor-pointer bg-transparent border-0 p-0"
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <select
+            aria-label="Filter by department"
+            value={selectedDept}
+            onChange={e => setSelectedDept(e.target.value)}
+            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
+          >
+            <option value="All">All departments</option>
+            {availableDepts.map(d => (
+              <option key={d} value={d}>
+                {d}
+              </option>
             ))}
-          </div>
-        ) : view === 'kanban' ? (
-          /* Kanban Board Layout with Defined Vertical Workspace */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
-            {COLUMNS.map(col => {
-              const colTasks = filteredTasks.filter(t => t.status === col.id)
-              const totalColTasks = tasks.filter(t => t.status === col.id).length
-              const isOver = dragOverCol === col.id
+          </select>
 
-              return (
-                <div
-                  key={col.id}
-                  onDragOver={e => {
-                    e.preventDefault()
-                    if (dragOverCol !== col.id) setDragOverCol(col.id)
-                  }}
-                  onDragLeave={() => {
-                    if (dragOverCol === col.id) setDragOverCol(null)
-                  }}
-                  onDrop={() => handleDrop(col.id)}
-                  className={`pv-kanban-column bg-[#F8FAFC] rounded-xl border border-[#E2EAF2] flex flex-col h-[calc(100vh-270px)] min-h-[480px] ${
-                    isOver ? 'is-drag-over' : ''
-                  }`}
-                  style={{
-                    borderTop: `3px solid ${col.borderColor}`,
-                  }}
-                >
-                  {/* Column Header */}
-                  <div className="p-3 pb-2.5 border-b border-[#E2EAF2] bg-white rounded-t-[9px] shrink-0">
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: col.dotColor }}
-                        />
-                        <h3 className="text-[13.5px] font-bold text-[#102A43] m-0">
-                          {col.label}
-                        </h3>
-                      </div>
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                        {hasActiveFilters ? `${colTasks.length}/${totalColTasks}` : colTasks.length}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 m-0 leading-tight">
-                      {col.sub}
-                    </p>
-                  </div>
+          <select
+            aria-label="Filter by priority"
+            value={selectedPriority}
+            onChange={e => setSelectedPriority(e.target.value)}
+            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
+          >
+            <option value="All">All priorities</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
 
-                  {/* Independent Scrollable Task Cards Container */}
-                  <div className="pv-kanban-scroll flex-1 overflow-y-auto p-2.5 space-y-2.5">
-                    {colTasks.map(task => (
-                      <KanbanCard
-                        key={task.id}
-                        task={task}
-                        isDragging={draggingTaskId === task.id}
-                        onDragStart={e => handleDragStart(task.id, e)}
-                        onDragEnd={handleDragEnd}
-                        onClick={() => setActiveDrawerTask(task)}
-                        onQuickTransition={target => updateTaskStatus(task.id, target)}
-                        onOpenReview={() => navigate('map-review', task.id)}
+          <select
+            aria-label="Filter by owner"
+            value={selectedOwner}
+            onChange={e => setSelectedOwner(e.target.value)}
+            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
+          >
+            <option value="All">All owners</option>
+            {availableOwners.map(o => (
+              <option key={o.id} value={o.name}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by deadline"
+            value={selectedDeadline}
+            onChange={e => setSelectedDeadline(e.target.value as 'All' | 'Overdue' | 'DueSoon')}
+            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
+          >
+            <option value="All">All deadlines</option>
+            <option value="Overdue">Overdue only</option>
+            <option value="DueSoon">Due within 7 days</option>
+          </select>
+
+          <select
+            aria-label="Sort tasks"
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value as 'deadline' | 'priority' | 'effort' | 'id')}
+            className="h-8.5 px-2.5 bg-white border border-[#D0D0C8] rounded text-[#141413] text-[12.5px] font-medium outline-none focus:border-[#0D9488] cursor-pointer"
+          >
+            <option value="deadline">Sort: Deadline</option>
+            <option value="priority">Sort: Priority</option>
+            <option value="effort">Sort: Est. days</option>
+            <option value="id">Sort: Task ID</option>
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="h-8.5 px-2.5 rounded bg-white border border-[#D0D0C8] hover:bg-[#EAEAE4] text-[#141413] text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#6B6B65]" strokeWidth={1.75} aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Board or List Content */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map(i => (
+            <div key={i} className="h-[420px] bg-[#F7F7F5] border border-[#E5E5E0] rounded-md p-3 space-y-2.5">
+              <div className="h-4 w-24 rounded bg-[#E5E5E0]" />
+              <div className="h-28 rounded bg-white border border-[#E5E5E0]" />
+              <div className="h-28 rounded bg-white border border-[#E5E5E0]" />
+            </div>
+          ))}
+        </div>
+      ) : view === 'kanban' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+          {COLUMNS.map(col => {
+            const colTasks = filteredTasks.filter(t => t.status === col.id)
+            const totalColTasks = tasks.filter(t => t.status === col.id).length
+            const isOver = dragOverCol === col.id
+
+            return (
+              <div
+                key={col.id}
+                onDragOver={e => {
+                  e.preventDefault()
+                  if (dragOverCol !== col.id) setDragOverCol(col.id)
+                }}
+                onDragLeave={() => {
+                  if (dragOverCol === col.id) setDragOverCol(null)
+                }}
+                onDrop={() => handleDrop(col.id)}
+                className={`pv-kanban-column bg-[#F7F7F5] rounded-md border border-[#E5E5E0] flex flex-col h-[calc(100vh-340px)] min-h-[440px] overflow-hidden ${
+                  isOver ? 'is-drag-over' : ''
+                }`}
+              >
+                <div className="px-3.5 py-2.5 border-b border-[#E5E5E0] bg-white shrink-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${col.dotClass}`}
+                        aria-hidden="true"
                       />
-                    ))}
-
-                    {colTasks.length === 0 && (
-                      <div className="h-36 border-2 border-dashed border-[#E2EAF2] rounded-lg flex flex-col items-center justify-center p-4 text-center">
-                        <p className="text-xs font-semibold text-slate-400 m-0">
-                          No tasks in {col.label}
-                        </p>
-                        <p className="text-[11px] text-slate-400 m-0 mt-0.5">
-                          Drag cards here to update status
-                        </p>
-                      </div>
-                    )}
+                      <h2 className="text-[14px] font-semibold text-[#141413] m-0">
+                        {col.label}
+                      </h2>
+                    </div>
+                    <span className="text-[12.5px] font-medium text-[#6B6B65] tabular-nums">
+                      {hasActiveFilters ? `${colTasks.length}/${totalColTasks}` : colTasks.length}
+                    </span>
                   </div>
+                  <p className="text-[12px] text-[#6B6B65] m-0 mt-0.5 leading-snug">
+                    {col.sub}
+                  </p>
                 </div>
-              )
-            })}
-          </div>
-        ) : (
-          /* List View (Table Layout with Full Metadata) */
-          filteredTasks.length === 0 ? (
-            <div className="py-12">
-              <EmptyState
-                icon={<ListTodo className="w-6 h-6 text-slate-400" />}
-                title="No MAP tasks match your filters"
-                hint="Try resetting your search query or department filters."
-              />
-            </div>
-          ) : (
-            <div className="w-full overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#E2EAF2] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="pb-3 pr-3">MAP ID</th>
-                    <th className="pb-3 pr-4">Task Description & Folio</th>
-                    <th className="pb-3 pr-4">Owner</th>
-                    <th className="pb-3 pr-3">Department</th>
-                    <th className="pb-3 pr-3">Priority</th>
-                    <th className="pb-3 pr-3">Status</th>
-                    <th className="pb-3 pr-3">Deadline</th>
-                    <th className="pb-3 pr-3">Est. Days</th>
-                    <th className="pb-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredTasks.map(task => (
-                    <tr
-                      key={task.id}
-                      onClick={() => setActiveDrawerTask(task)}
-                      className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
-                    >
-                      <td className="py-3.5 pr-3 text-[12px] font-mono font-semibold text-slate-600 whitespace-nowrap">
-                        {task.id}
-                      </td>
-                      <td className="py-3.5 pr-4 max-w-sm">
-                        <p className="text-[13.5px] font-semibold text-[#102A43] m-0 leading-snug group-hover:text-[#0D9488] transition-colors line-clamp-1">
-                          {task.description}
-                        </p>
-                        <p className="text-[11px] text-slate-500 m-0 mt-0.5 truncate">
-                          {task.circular_title}
-                        </p>
-                      </td>
-                      <td className="py-3.5 pr-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
-                            style={{ backgroundColor: task.owner.color }}
-                          >
-                            {task.owner.avatar}
-                          </div>
-                          <span className="text-xs font-medium text-slate-700">
-                            {task.owner.name}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 pr-3 text-xs text-slate-600 font-medium whitespace-nowrap">
-                        {task.department}
-                      </td>
-                      <td className="py-3.5 pr-3 whitespace-nowrap">
-                        <PriorityBadge priority={task.priority} />
-                      </td>
-                      <td className="py-3.5 pr-3 whitespace-nowrap">
-                        <StatusChip
-                          tone={
-                            task.status === 'Completed'
-                              ? 'ok'
-                              : task.status === 'Rejected'
-                              ? 'bad'
-                              : task.status === 'InProgress'
-                              ? 'info'
-                              : 'neutral'
-                          }
-                        >
-                          {task.status === 'InProgress' ? 'In Progress' : task.status}
-                        </StatusChip>
-                      </td>
-                      <td className="py-3.5 pr-3 whitespace-nowrap">
-                        {task.is_overdue ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded">
-                            <Clock className="w-3 h-3" />
-                            Overdue {task.overdue_days}d
-                          </span>
-                        ) : (
-                          <span className="text-xs font-mono text-slate-600">
-                            {task.due_label}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 pr-3 text-xs font-mono text-slate-500 whitespace-nowrap">
-                        {task.estimated_days}d
-                      </td>
-                      <td className="py-3.5 text-right whitespace-nowrap">
-                        <button
-                          onClick={e => {
-                            e.stopPropagation()
-                            navigate('map-review', task.id)
-                          }}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D9488] hover:text-[#0b7e73] hover:bg-teal-50 px-2.5 py-1 rounded transition-colors cursor-pointer"
-                        >
-                          <span>Review</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        )}
-      </Card>
 
-      {/* Slide-out Task Detail Drawer */}
+                <div className="pv-kanban-scroll flex-1 overflow-y-auto p-2.5 space-y-2.5">
+                  {colTasks.map(task => (
+                    <KanbanCard
+                      key={task.id}
+                      task={task}
+                      isDragging={draggingTaskId === task.id}
+                      onDragStart={e => handleDragStart(task.id, e)}
+                      onDragEnd={handleDragEnd}
+                      onClick={() => setActiveDrawerTask(task)}
+                      onQuickTransition={target => updateTaskStatus(task.id, target)}
+                      onOpenReview={() => navigate('map-review', task.id)}
+                    />
+                  ))}
+
+                  {colTasks.length === 0 && (
+                    <div className="h-32 border border-dashed border-[#D0D0C8] rounded bg-white/60 flex flex-col items-center justify-center p-4 text-center">
+                      <p className="text-[12.5px] font-medium text-[#52524E] m-0">
+                        No tasks in {col.label}
+                      </p>
+                      <p className="text-[12px] text-[#6B6B65] m-0 mt-0.5">
+                        Drag cards here to update status
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : filteredTasks.length === 0 ? (
+        <EmptyState
+          icon={<ListTodo className="w-5 h-5" strokeWidth={1.75} />}
+          title="No MAP tasks match your filters"
+          hint="Reset search or department filters to see all tasks."
+        />
+      ) : (
+        <div className="bg-white border border-[#E5E5E0] rounded-md px-5 py-4">
+          <div className="pv-table-wrap">
+            <table className="pv-table">
+              <thead>
+                <tr>
+                  <th>MAP ID</th>
+                  <th className="w-[34%]">Action item</th>
+                  <th>Owner</th>
+                  <th>Department</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th className="text-right">Deadline</th>
+                  <th className="text-right">Est. days</th>
+                  <th className="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredTasks.map(task => (
+                  <tr
+                    key={task.id}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Open MAP details for ${task.description}`}
+                    onClick={() => setActiveDrawerTask(task)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setActiveDrawerTask(task)
+                      }
+                    }}
+                    className="cursor-pointer group"
+                  >
+                    <td className="font-mono text-[12px] font-medium text-[#52524E] whitespace-nowrap">
+                      {task.id}
+                    </td>
+                    <td className="max-w-sm">
+                      <div className="font-medium text-[#141413] leading-snug group-hover:text-[#0D9488] transition-colors line-clamp-1">
+                        {task.description}
+                      </div>
+                      <div className="text-[12px] text-[#6B6B65] truncate mt-0.5">
+                        {task.circular_title}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded bg-[#EAEAE4] text-[#141413] flex items-center justify-center text-[11px] font-semibold shrink-0">
+                          {task.owner.avatar}
+                        </div>
+                        <span className="text-[13px] font-medium text-[#141413]">
+                          {task.owner.name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="text-[#52524E] whitespace-nowrap">
+                      {task.department}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <PriorityIndicator priority={task.priority} />
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <StatusChip tone={statusChipTone(task.status)}>
+                        {task.status === 'InProgress' ? 'In Progress' : task.status}
+                      </StatusChip>
+                    </td>
+                    <td className="text-right whitespace-nowrap tabular-nums">
+                      {task.is_overdue ? (
+                        <div>
+                          <div className="text-[#141413]">{task.due_label}</div>
+                          <div className="text-[12px] font-medium text-[#B91C1C]">
+                            +{task.overdue_days}d overdue
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-[#52524E]">{task.due_label}</span>
+                      )}
+                    </td>
+                    <td className="text-right text-[#52524E] tabular-nums whitespace-nowrap">
+                      {task.estimated_days} d
+                    </td>
+                    <td className="text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation()
+                          navigate('map-review', task.id)
+                        }}
+                        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0D9488] hover:text-[#0F766E] px-2 py-1 rounded hover:bg-[#F0FDFA] bg-transparent border-0 transition-colors cursor-pointer"
+                      >
+                        <span>Review</span>
+                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       <TaskDetailDrawer
         task={activeDrawerTask}
         onClose={() => setActiveDrawerTask(null)}
@@ -1293,18 +1299,17 @@ export default function MapTasksPage() {
           setActiveDrawerTask(null)
           navigate('map-review', id)
         }}
-        onOpenEvidence={id => {
+        onOpenEvidence={() => {
           setActiveDrawerTask(null)
           navigate('evidence')
         }}
       />
 
-      {/* Confirmation / Reason Modal for sensitive state changes */}
       <ReasonModal
         isOpen={reasonModal.isOpen}
-        title="Maker–Checker Rejection Justification"
-        subtitle="Moving this MAP to Rejected/Revision returns it to the assignee. Provide an audit reason for the register."
-        confirmLabel="Confirm Rejection"
+        title="Maker-checker rejection justification"
+        subtitle="Moving this MAP to Rejected returns it to the assignee. Provide an audit reason for the register."
+        confirmLabel="Confirm rejection"
         onConfirm={reason => {
           updateTaskStatus(reasonModal.taskId, 'Rejected', reason || 'Returned for revision')
           setReasonModal({ isOpen: false, taskId: '', targetStatus: 'Pending' })

@@ -59,10 +59,10 @@ def record_ai_run(
 
 
 class LLMClient:
-    # Demo model fallback chain - use smaller model for speed
+    # Demo model fallback chain: qwen3:8b primary, llama3.2:latest fallback
     DEMO_MODELS = {
-        "primary": "llama3.2:latest",
-        "fallback": "qwen3:8b",
+        "primary": "qwen3:8b",
+        "fallback": "llama3.2:latest",
     }
 
     def __init__(self, model: str | None = None):
@@ -87,7 +87,8 @@ class LLMClient:
                         "model": self.model,
                         "messages": messages,
                         "stream": False,
-                        "options": {"temperature": temperature, "num_predict": max_tokens, "think": False},
+                        "think": False,
+                        "options": {"temperature": temperature, "num_predict": max_tokens},
                     },
                     timeout=settings.ollama_chat_timeout,
                 )
@@ -130,16 +131,18 @@ class LLMClient:
         max_tokens: int | None = None,
     ) -> str:
         """Chat with demo fallback chain: qwen3:8b -> llama3.2:latest."""
+        original_model = self.model
         for model_name in [self.DEMO_MODELS["primary"], self.DEMO_MODELS["fallback"]]:
             try:
-                original_model = self.model
                 self.model = model_name
                 result = self.chat(messages, temperature, max_tokens)
-                self.model = original_model
-                return result
+                if result and result.strip():
+                    return result
             except Exception as e:
                 _llm_log.warning(f"Demo model {model_name} failed: {e}, trying fallback")
                 continue
+            finally:
+                self.model = original_model
         raise RuntimeError("All demo models failed")
 
     def _openai_chat(self, messages: list[dict], temperature: float, max_tokens: int) -> str:

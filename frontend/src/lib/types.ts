@@ -4,6 +4,14 @@ export interface UserOut {
   role: string
 }
 
+export interface FastDemoSeedResult {
+  regulation_count: number
+  map_count: number
+  evidence_count: number
+  first_regulation_id: string
+  already_seeded: boolean
+}
+
 export interface RegulationOut {
   id: string
   title: string | null

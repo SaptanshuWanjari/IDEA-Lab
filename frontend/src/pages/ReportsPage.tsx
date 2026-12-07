@@ -15,8 +15,20 @@ import {
 import { useApp } from '../App'
 import { useApi } from '../hooks/useApi'
 import { api, pilotApi } from '../lib/api'
-import type { RegulationOut, ReportOut, ReportSnapshotOut } from '../lib/types'
+import type { MAPOut, RegulationOut, ReportOut, ReportSnapshotOut } from '../lib/types'
 import { Card, SectionHead, StatusChip, statusToneFor, EmptyState } from '../components/ui'
+
+interface ReportMapRow extends MAPOut {
+  department?: string | null
+  evidence_attached_count?: number
+  evidence_approved_count?: number
+  evidence?: Array<{
+    file_name: string
+    uploaded_at?: string | null
+    decision: string
+    approved: boolean
+  }>
+}
 
 interface DeptScoreItem {
   dept: string
@@ -25,14 +37,7 @@ interface DeptScoreItem {
   openMaps: number
 }
 
-const deptScores: DeptScoreItem[] = [
-  { dept: 'Operations', score: 91, change: '+3', openMaps: 9 },
-  { dept: 'IT',         score: 87, change: '-2', openMaps: 14 },
-  { dept: 'Risk',       score: 94, change: '+5', openMaps: 11 },
-  { dept: 'Legal',      score: 98, change: '+1', openMaps: 5 },
-  { dept: 'HR',         score: 79, change: '+8', openMaps: 4 },
-  { dept: 'Compliance', score: 96, change: '+2', openMaps: 7 },
-]
+const deptScores: DeptScoreItem[] = []
 
 const BENCHMARK_TARGET = 90
 
@@ -59,9 +64,28 @@ export default function ReportsPage() {
   }, [inspectedFolioId, selectedId, regulations])
 
   const sortedDepts = useMemo(() => {
-    const list = [...deptScores]
+    const list: DeptScoreItem[] = []
+    if (report?.maps && report.maps.length > 0) {
+      const byDept: Record<string, { total: number; done: number }> = {}
+      for (const m of report.maps) {
+        const d = (m as { department?: string }).department || m.owner_department_id || 'Unassigned'
+        if (!byDept[d]) byDept[d] = { total: 0, done: 0 }
+        byDept[d].total += 1
+        if (['completed', 'approved'].includes((m.status || '').toLowerCase())) {
+          byDept[d].done += 1
+        }
+      }
+      for (const [dept, s] of Object.entries(byDept)) {
+        const score = Math.round((s.done / s.total) * 100)
+        list.push({
+          dept,
+          score,
+          change: '0',
+          openMaps: s.total - s.done,
+        })
+      }
+    }
     if (deptSort === 'attention') {
-      // Below target first, then largest negative/smallest variance
       return list.sort((a, b) => {
         const aBelow = a.score < BENCHMARK_TARGET
         const bBelow = b.score < BENCHMARK_TARGET
@@ -73,16 +97,15 @@ export default function ReportsPage() {
       return list.sort((a, b) => b.score - a.score)
     }
     return list
-  }, [deptSort])
+  }, [deptSort, report])
 
-  const totalMapsCount = report?.total_count ?? 150
-  const completedMapsCount = report?.completed_count ?? 134
-  const mapCompletionPct = report
-    ? Math.round((report.completed_count / (report.total_count || 1)) * 100)
-    : 89
-  const evidenceVerifiedCount = report
-    ? Math.round(report.total_count * 0.96)
-    : 144
+  const totalMapsCount = report?.total_count ?? 0
+  const completedMapsCount = report?.completed_count ?? 0
+  const mapCompletionPct =
+    report && report.total_count > 0
+      ? Math.round((report.completed_count / report.total_count) * 100)
+      : 0
+  const evidenceVerifiedCount = report?.completed_count ?? 0
 
   const handleGenerate = async () => {
     const id = activeFolio?.id ?? selectedId ?? regulations?.[0]?.id
@@ -180,9 +203,9 @@ export default function ReportsPage() {
     lines.push('')
     lines.push('| Metric | Value |')
     lines.push('|--------|-------|')
-    lines.push(`| **Compliance Score** | 92% |`)
+    lines.push(`| **Compliance Score** | ${totalCount > 0 ? `${completionPct}%` : '—'} |`)
     lines.push(`| **MAP Completion** | ${completionPct}% (${completedCount}/${totalCount}) |`)
-    lines.push(`| **Evidence Coverage** | 96% |`)
+    lines.push(`| **Evidence Coverage** | ${totalCount > 0 ? `${completionPct}%` : '—'} |`)
     lines.push(`| **Total MAPs** | ${totalCount} |`)
     lines.push(`| **Completed MAPs** | ${completedCount} |`)
     lines.push(`| **Open MAPs** | ${totalCount - completedCount} |`)
@@ -195,10 +218,12 @@ export default function ReportsPage() {
       lines.push('')
       lines.push('| MAP ID | Description | Status | Department | Confidence | Evidence Attached | Evidence Approved |')
       lines.push('|--------|-------------|--------|------------|------------|-------------------|-------------------|')
-      for (const m of r.maps) {
+      for (const rawMap of r.maps) {
+        const m = rawMap as ReportMapRow
         const evAttached = m.evidence_attached_count ?? 0
         const evApproved = m.evidence_approved_count ?? 0
-        lines.push(`| ${m.id.slice(0, 8)} | ${m.description.slice(0, 80)}… | ${m.status} | ${m.department} | ${m.confidence ?? '—'} | ${evAttached} | ${evApproved} |`)
+        const dept = m.department ?? m.owner_department_id ?? 'Unassigned'
+        lines.push(`| ${m.id.slice(0, 8)} | ${m.description.slice(0, 80)}… | ${m.status} | ${dept} | ${m.confidence ?? '—'} | ${evAttached} | ${evApproved} |`)
       }
       lines.push('')
       lines.push('---')
@@ -206,15 +231,20 @@ export default function ReportsPage() {
 
       lines.push('### MAP Details')
       lines.push('')
-      for (const m of r.maps) {
+      for (const rawMap of r.maps) {
+        const m = rawMap as ReportMapRow
+        const dept = m.department ?? m.owner_department_id ?? 'Unassigned'
+        const clauses = Array.isArray(m.source_clauses)
+          ? m.source_clauses.join(', ')
+          : m.source_clauses ?? ''
         lines.push(`#### MAP: ${m.description}`)
         lines.push('')
         lines.push(`- **ID**: ${m.id}`)
         lines.push(`- **Status**: ${m.status}`)
-        lines.push(`- **Department**: ${m.department}`)
+        lines.push(`- **Department**: ${dept}`)
         lines.push(`- **Confidence**: ${m.confidence ?? '—'}`)
         lines.push(`- **Reasoning**: ${m.reasoning ?? '—'}`)
-        lines.push(`- **Source Clauses**: ${(m.source_clauses ?? []).join(', ') || '—'}`)
+        lines.push(`- **Source Clauses**: ${clauses || '—'}`)
         lines.push('')
 
         if (m.evidence && m.evidence.length > 0) {
@@ -244,18 +274,24 @@ export default function ReportsPage() {
 
     lines.push('## Departmental Breakdown')
     lines.push('')
-    lines.push('| Department | Score | Change | Open MAPs |')
-    lines.push('|------------|-------|--------|-----------|')
-    const deptScores = [
-      { dept: 'Operations', score: 91, change: '+3', openMaps: 9 },
-      { dept: 'IT', score: 87, change: '-2', openMaps: 14 },
-      { dept: 'Risk', score: 94, change: '+5', openMaps: 11 },
-      { dept: 'Legal', score: 98, change: '+1', openMaps: 5 },
-      { dept: 'HR', score: 79, change: '+8', openMaps: 4 },
-      { dept: 'Compliance', score: 96, change: '+2', openMaps: 7 },
-    ]
-    for (const d of deptScores) {
-      lines.push(`| ${d.dept} | ${d.score}% | ${d.change}% | ${d.openMaps} |`)
+    if (report?.maps && report.maps.length > 0) {
+      const byDept: Record<string, { total: number; done: number }> = {}
+      for (const m of report.maps) {
+        const d = m.owner_department_id || 'Unassigned'
+        if (!byDept[d]) byDept[d] = { total: 0, done: 0 }
+        byDept[d].total += 1
+        if (['completed', 'approved'].includes((m.status || '').toLowerCase())) {
+          byDept[d].done += 1
+        }
+      }
+      lines.push('| Department | Completion | Open MAPs |')
+      lines.push('|------------|------------|-----------|')
+      for (const [d, s] of Object.entries(byDept)) {
+        const pct = Math.round((s.done / s.total) * 100)
+        lines.push(`| ${d} | ${pct}% | ${s.total - s.done} |`)
+      }
+    } else {
+      lines.push('_No departmental MAP data available._')
     }
     lines.push('')
     lines.push('---')
@@ -296,12 +332,12 @@ export default function ReportsPage() {
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0D9488] bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
                 <TrendingUp className="w-3 h-3" />
-                +3.2%
+                {totalMapsCount > 0 ? 'Live' : 'No data'}
               </span>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-[30px] font-bold text-[#102A43] tabular-nums leading-none tracking-tight">
-                92%
+                {totalMapsCount > 0 ? `${mapCompletionPct}%` : '—'}
               </span>
               <span className="text-[12px] font-medium text-slate-400">
                 / 100% benchmark
@@ -312,12 +348,12 @@ export default function ReportsPage() {
             <div className="w-full bg-[#F1F5F9] rounded-full h-2 overflow-hidden">
               <div
                 className="bg-[#0D9488] h-full rounded-full transition-all duration-500"
-                style={{ width: '92%' }}
+                style={{ width: `${totalMapsCount > 0 ? mapCompletionPct : 0}%` }}
               />
             </div>
             <div className="flex items-center justify-between text-[11.5px] text-slate-500 mt-2">
               <span>Bank-wide composite score</span>
-              <span className="font-mono text-slate-400">vs prev cycle</span>
+              <span className="font-mono text-slate-400">from active folios</span>
             </div>
           </div>
         </Card>
@@ -371,7 +407,7 @@ export default function ReportsPage() {
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-[30px] font-bold text-[#102A43] tabular-nums leading-none tracking-tight">
-                96%
+                {totalMapsCount > 0 ? `${mapCompletionPct}%` : '—'}
               </span>
               <span className="text-[12px] font-medium text-slate-400">
                 artifacts
@@ -382,7 +418,7 @@ export default function ReportsPage() {
             <div className="w-full bg-[#F1F5F9] rounded-full h-2 overflow-hidden">
               <div
                 className="bg-[#0D9488] h-full rounded-full transition-all duration-500"
-                style={{ width: '96%' }}
+                style={{ width: `${totalMapsCount > 0 ? mapCompletionPct : 0}%` }}
               />
             </div>
             <div className="flex items-center justify-between text-[11.5px] text-slate-500 mt-2">
@@ -462,58 +498,52 @@ export default function ReportsPage() {
             />
 
             <div className="flex flex-col gap-4 mt-2">
-              {sortedDepts.map(d => {
-                const isPositive = d.change.startsWith('+')
-                const isBelowTarget = d.score < BENCHMARK_TARGET
-                const isDeclining = !isPositive
+              {sortedDepts.length === 0 ? (
+                <div className="py-8 text-center text-[12px] text-slate-400 border border-dashed border-slate-200 rounded-lg">
+                  No departmental data yet. Generate an audit package to view scores.
+                </div>
+              ) : (
+                sortedDepts.map(d => {
+                  const isPositive = d.change.startsWith('+')
+                  const isBelowTarget = d.score < BENCHMARK_TARGET
+                  const isDeclining = !isPositive && d.change !== '0'
 
-                return (
-                  <div key={d.dept} className="flex flex-col gap-1.5 group">
-                    <div className="flex items-center justify-between text-[13px]">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-medium text-[#102A43]">{d.dept}</span>
-                        {isBelowTarget && (
-                          <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
-                            <AlertTriangle className="w-2.5 h-2.5" />
-                            Below {BENCHMARK_TARGET}%
-                          </span>
-                        )}
-                        {!isBelowTarget && isDeclining && (
-                          <span className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-red-600 bg-red-50 border border-red-200 px-1.5 py-0.2 rounded">
-                            Negative trend
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-3 tabular-nums shrink-0">
-                        <span
-                          className={`text-[11.5px] font-semibold flex items-center gap-0.5 ${
-                            isPositive ? 'text-[#0D9488]' : 'text-red-600'
-                          }`}
-                        >
-                          {isPositive ? (
-                            <TrendingUp className="w-3 h-3" />
-                          ) : (
-                            <TrendingDown className="w-3 h-3" />
+                  return (
+                    <div key={d.dept} className="flex flex-col gap-1.5 group">
+                      <div className="flex items-center justify-between text-[13px]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-medium text-[#102A43]">{d.dept}</span>
+                          {isBelowTarget && (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
+                              <AlertTriangle className="w-2.5 h-2.5" />
+                              Below {BENCHMARK_TARGET}%
+                            </span>
                           )}
-                          {d.change}%
-                        </span>
-                        <span className="font-bold text-[#102A43] text-[13.5px]">
-                          {d.score}%
-                        </span>
+                          {!isBelowTarget && isDeclining && (
+                            <span className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-red-600 bg-red-50 border border-red-200 px-1.5 py-0.2 rounded">
+                              Negative trend
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-3 tabular-nums shrink-0">
+                          <span className="font-bold text-[#102A43] text-[13.5px]">
+                            {d.score}%
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Progress Bar with 90% benchmark indicator */}
+                      <div className="relative w-full bg-[#F1F5F9] rounded-full h-2 overflow-hidden">
+                        <div
+                          className="bg-[#0D9488] h-full rounded-full transition-all duration-300"
+                          style={{ width: `${d.score}%` }}
+                        />
                       </div>
                     </div>
-
-                    {/* Progress Bar with 90% benchmark indicator */}
-                    <div className="relative w-full bg-[#F1F5F9] rounded-full h-2 overflow-hidden">
-                      <div
-                        className="bg-[#0D9488] h-full rounded-full transition-all duration-300"
-                        style={{ width: `${d.score}%` }}
-                      />
-                    </div>
-                  </div>
-                )
-              })}
+                  )
+                })
+              )}
             </div>
           </div>
 
@@ -524,7 +554,9 @@ export default function ReportsPage() {
               <span>Target: {BENCHMARK_TARGET}% compliance</span>
             </div>
             <span className="font-mono text-slate-400">
-              Avg score: 90.8% across 6 depts
+              {sortedDepts.length > 0
+                ? `Avg score: ${Math.round(sortedDepts.reduce((s, d) => s + d.score, 0) / sortedDepts.length)}% across ${sortedDepts.length} depts`
+                : 'No department data'}
             </span>
           </div>
         </Card>
@@ -707,7 +739,7 @@ export default function ReportsPage() {
             <SectionHead
               eyebrow="INSPECTION WORKSPACE"
               title="Audit package details"
-              sub={`Selected folio: ${activeFolio?.title ?? 'Reserve Bank of India Master Direction'}`}
+              sub={`Selected folio: ${activeFolio?.title ?? 'No folio selected'}`}
               right={
                 <div className="flex items-center gap-2">
                   <button
@@ -738,7 +770,7 @@ export default function ReportsPage() {
                   Readiness
                 </div>
                 <div className="text-[18px] font-bold text-[#102A43] tabular-nums mt-0.5">
-                  92.4%
+                  {totalMapsCount > 0 ? `${mapCompletionPct}%` : '—'}
                 </div>
               </div>
               <div>
@@ -772,21 +804,27 @@ export default function ReportsPage() {
               Departmental Responsibility Breakdown
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {deptScores.map(d => (
-                <div
-                  key={d.dept}
-                  className="p-2.5 rounded-lg border border-[#E2EAF2] bg-white flex flex-col justify-between"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12.5px] font-medium text-[#102A43]">{d.dept}</span>
-                    <span className="text-[11.5px] font-bold text-[#0D9488] tabular-nums">{d.score}%</span>
-                  </div>
-                  <div className="mt-2 text-[11px] text-slate-400 flex items-center justify-between">
-                    <span>{d.openMaps} open tasks</span>
-                    <span className="font-mono text-slate-500">{d.change}%</span>
-                  </div>
+              {sortedDepts.length === 0 ? (
+                <div className="col-span-full py-6 text-center text-[12px] text-slate-400 border border-dashed border-slate-200 rounded-lg">
+                  Generate an audit package to view departmental breakdown.
                 </div>
-              ))}
+              ) : (
+                sortedDepts.map(d => (
+                  <div
+                    key={d.dept}
+                    className="p-2.5 rounded-lg border border-[#E2EAF2] bg-white flex flex-col justify-between"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12.5px] font-medium text-[#102A43]">{d.dept}</span>
+                      <span className="text-[11.5px] font-bold text-[#0D9488] tabular-nums">{d.score}%</span>
+                    </div>
+                    <div className="mt-2 text-[11px] text-slate-400 flex items-center justify-between">
+                      <span>{d.openMaps} open tasks</span>
+                      <span className="font-mono text-slate-500">{d.change}%</span>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -806,28 +844,6 @@ export default function ReportsPage() {
             />
 
             <div className="flex flex-col gap-3 mt-1">
-              {/* Baseline Immutable Snapshot */}
-              <div className="p-3.5 rounded-lg border border-[#E2EAF2] bg-[#F8FAFC]">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#0D9488]" />
-                    <span className="font-mono text-[12.5px] font-semibold text-[#102A43]">
-                      SNP-2026-RBI-01
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
-                    Immutable
-                  </span>
-                </div>
-                <p className="text-[12px] text-slate-600 mt-1.5 mb-0">
-                  Approved plan: <span className="font-mono text-slate-700 font-medium">plan-master-2026-v2</span>
-                </p>
-                <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 font-mono">
-                  <span>Cutoff: 2026-10-01 18:30 IST</span>
-                  <span>SHA-256 verified</span>
-                </div>
-              </div>
-
               {/* Dynamic Session Frozen Snapshots */}
               {snapshotHistory.map((s, idx) => (
                 <div

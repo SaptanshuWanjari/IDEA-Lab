@@ -142,7 +142,7 @@ export default function RegulationDetailPage() {
     setGenerating(true)
     try {
       const newMaps = await api.post<MAPOut[]>(
-        `/regulations/${selectedId}/generate`,
+        `/regulations/${selectedId}/generate?demo=true`,
       )
       toast("success", `Generated ${newMaps.length} MAPs`)
       mapsRefetch()

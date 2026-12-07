@@ -1,11 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
-import {
-  ChevronRight,
-  TrendingUp,
-  TrendingDown,
-  BarChart3,
-  Inbox,
-} from "lucide-react"
+import { Inbox } from "lucide-react"
 
 export function Card({
   children,
@@ -20,8 +14,8 @@ export function Card({
 }) {
   return (
     <section
-      className={`pv-card bg-white rounded-xl border border-[#E2EAF2] shadow-sm min-w-0 ${
-        pad ? "p-5 sm:p-6 pv-card-pad" : ""
+      className={`pv-card bg-white rounded-md border border-[#E5E5E0] min-w-0 ${
+        pad ? "p-5 pv-card-pad" : ""
       } ${className}`}
       style={style}
     >
@@ -52,42 +46,41 @@ export function SectionHead({
 
   return (
     <div
-      className={`pv-section-head flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-5 sm:mb-6 ${className}`}
+      className={`pv-section-head flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4 ${className}`}
     >
-      {/* Left group: eyebrow, title with optional badge, and description */}
-      <div className="flex items-start gap-3 min-w-0">
-        {icon && (
-          <div className="w-8 h-8 rounded-lg bg-teal-50 text-[#0D9488] flex items-center justify-center shrink-0 mt-0.5 border border-teal-100">
-            {icon}
+      <div className="min-w-0">
+        {cleanEyebrow && (
+          <div className="pv-eyebrow text-[12px] font-medium text-[#6B6B65] mb-0.5">
+            {cleanEyebrow}
           </div>
         )}
-        <div className="min-w-0">
-          {cleanEyebrow && (
-            <div className="pv-eyebrow text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              {cleanEyebrow}
-            </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          {icon && (
+            <span
+              className="text-[#52524E] inline-flex items-center justify-center shrink-0 [&>svg]:w-[18px] [&>svg]:h-[18px]"
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
           )}
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="pv-h2 text-[18px] sm:text-[20px] font-semibold text-[#102A43] tracking-tight leading-tight m-0">
-              {title}
-            </h2>
-            {badge && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                {badge}
-              </span>
-            )}
-          </div>
-          {sub && (
-            <div className="pv-sub text-[13px] text-slate-500 mt-1.5 leading-normal">
-              {sub}
-            </div>
+          <h2 className="pv-h2 text-[16px] font-semibold text-[#141413] tracking-tight leading-snug m-0">
+            {title}
+          </h2>
+          {badge && (
+            <span className="text-[12px] font-medium text-[#6B6B65] tabular-nums">
+              {badge}
+            </span>
           )}
         </div>
+        {sub && (
+          <div className="pv-sub text-[13px] text-[#52524E] mt-1 leading-snug">
+            {sub}
+          </div>
+        )}
       </div>
 
-      {/* Right group: controls and primary actions */}
       {right && (
-        <div className="shrink-0 flex items-center gap-2.5 flex-wrap self-start sm:self-center">
+        <div className="shrink-0 flex items-center gap-2 flex-wrap self-start sm:self-center">
           {right}
         </div>
       )}
@@ -95,7 +88,6 @@ export function SectionHead({
   )
 }
 
-// Legacy compat — redirects to SectionHead
 export function Eyebrow({
   children,
   style,
@@ -105,7 +97,7 @@ export function Eyebrow({
 }) {
   return (
     <div
-      className="pv-eyebrow text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+      className="pv-eyebrow text-[12px] font-medium text-[#6B6B65]"
       style={style}
     >
       {children}
@@ -113,10 +105,18 @@ export function Eyebrow({
   )
 }
 
-export type ChipTone = "ok" | "bad" | "warn" | "navy" | "brass" | "neutral" | "info" | "teal"
+export type ChipTone =
+  | "ok"
+  | "bad"
+  | "warn"
+  | "navy"
+  | "brass"
+  | "neutral"
+  | "info"
+  | "teal"
 
 interface ToneStyle {
-  wrap: string
+  text: string
   dot: string
 }
 
@@ -130,44 +130,26 @@ export function StatusChip({
   className?: string
 }) {
   const toneClasses: Record<ChipTone, ToneStyle> = {
-    ok: {
-      wrap: "bg-teal-50 text-teal-700 border-teal-200",
-      dot: "bg-teal-500",
-    },
-    bad: { wrap: "bg-red-50 text-red-700 border-red-200", dot: "bg-red-500" },
-    warn: {
-      wrap: "bg-amber-50 text-amber-700 border-amber-200",
-      dot: "bg-amber-500",
-    },
-    info: {
-      wrap: "bg-blue-50 text-blue-700 border-blue-200",
-      dot: "bg-blue-500",
-    },
-    teal: {
-      wrap: "bg-teal-50 text-teal-700 border-teal-200",
-      dot: "bg-teal-500",
-    },
-    brass: {
-      wrap: "bg-teal-50 text-teal-700 border-teal-200",
-      dot: "bg-teal-500",
-    },
-    navy: {
-      wrap: "bg-slate-100 text-[#102A43] border-slate-200",
-      dot: "bg-[#102A43]",
-    },
-    neutral: {
-      wrap: "bg-slate-100 text-slate-600 border-slate-200",
-      dot: "bg-slate-400",
-    },
+    ok: { text: "text-[#166534]", dot: "bg-[#166534]" },
+    bad: { text: "text-[#B91C1C]", dot: "bg-[#B91C1C]" },
+    warn: { text: "text-[#92400E]", dot: "bg-[#D97706]" },
+    info: { text: "text-[#52524E]", dot: "bg-[#6B6B65]" },
+    teal: { text: "text-[#0F766E]", dot: "bg-[#0D9488]" },
+    brass: { text: "text-[#0F766E]", dot: "bg-[#0D9488]" },
+    navy: { text: "text-[#141413]", dot: "bg-[#141413]" },
+    neutral: { text: "text-[#52524E]", dot: "bg-[#8A8A82]" },
   }
 
-  const { wrap, dot } = toneClasses[tone] ?? toneClasses.neutral
+  const { text, dot } = toneClasses[tone] ?? toneClasses.neutral
 
   return (
     <span
-      className={`pv-chip inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${wrap} ${className}`}
+      className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap ${text} ${className}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
+      <span
+        className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${dot}`}
+        aria-hidden="true"
+      />
       <span>{children}</span>
     </span>
   )
@@ -200,116 +182,74 @@ export function statusToneFor(status: string): ChipTone {
   return "info"
 }
 
-/** KPI Card matching spec: icon, label, value, trend, progress bar, target/total, chevron */
 export function KPICard({
-  icon,
   label,
   value,
   trend,
-  progressPct,
-  progressVariant,
   target,
   onClick,
 }: {
-  icon: ReactNode
+  icon?: ReactNode
   label: string
   value: string
   trend?: {
     text: string
     positive: boolean
   }
-  progressPct: number
+  progressPct?: number
   progressVariant?: "teal" | "critical"
   target?: string
   onClick?: () => void
 }) {
-  const [targetLabel, targetVal] = target ? target.split(" ") : ["", ""]
-
-  return (
-    <section
-      className="pv-card pv-kpi-card bg-white rounded-xl border border-[#E2EAF2] p-5 shadow-sm hover:border-slate-300 transition-colors"
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={
-        onClick
-          ? (e) => {
-              if (e.key === "Enter") onClick()
-            }
-          : undefined
-      }
-      style={{ cursor: onClick ? "pointer" : undefined }}
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-              progressVariant === "critical"
-                ? "bg-red-50 text-red-600"
-                : "bg-teal-50 text-[#0D9488]"
-            }`}
-          >
-            {icon}
-          </div>
-          <span className="text-[13px] font-medium text-slate-600">
-            {label}
-          </span>
-        </div>
-        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-      </div>
-
-      <div className="text-[26px] font-bold text-[#102A43] my-2 leading-tight tabular-nums">
+  const content = (
+    <>
+      <div className="text-[13px] font-medium text-[#52524E]">{label}</div>
+      <div className="text-[26px] font-semibold text-[#141413] mt-1.5 leading-tight tabular-nums tracking-tight">
         {value}
       </div>
-
-      <div className="flex items-end justify-between gap-2.5">
-        <div className="flex-1 min-w-0">
-          {trend && (
-            <div
-              className={`text-[11px] font-semibold flex items-center gap-1 mb-1.5 whitespace-nowrap ${
-                trend.positive ? "text-[#0D9488]" : "text-red-600"
-              }`}
+      {(trend || target) && (
+        <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
+          {trend ? (
+            <span
+              className={
+                trend.positive ? "text-[#166534] font-medium" : "text-[#6B6B65]"
+              }
             >
-              {trend.positive ? (
-                <TrendingUp className="w-3.5 h-3.5" />
-              ) : (
-                <TrendingDown className="w-3.5 h-3.5" />
-              )}
-              <span>{trend.text}</span>
-            </div>
+              {trend.text}
+            </span>
+          ) : (
+            <span />
           )}
-          <div className="w-full bg-slate-100 rounded-full h-1.5 max-w-[120px] overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${
-                progressVariant === "critical" ? "bg-red-500" : "bg-[#0D9488]"
-              }`}
-              style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
-            />
-          </div>
+          {target && <span className="text-[#6B6B65] tabular-nums">{target}</span>}
         </div>
+      )}
+    </>
+  )
 
-        {target && (
-          <div className="text-right shrink-0">
-            <div className="text-[10px] text-slate-400 leading-tight">
-              {targetLabel}
-            </div>
-            <div className="text-[11.5px] font-semibold text-slate-600 leading-tight">
-              {targetVal}
-            </div>
-          </div>
-        )}
-      </div>
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="pv-card pv-kpi-card w-full text-left bg-white rounded-md border border-[#E5E5E0] p-4 hover:border-[#D0D0C8] transition-colors cursor-pointer"
+      >
+        {content}
+      </button>
+    )
+  }
+
+  return (
+    <section className="pv-card pv-kpi-card bg-white rounded-md border border-[#E5E5E0] p-4">
+      {content}
     </section>
   )
 }
 
-// Legacy StatCard — redirect to KPICard-like rendering
 export function StatCard({
   eyebrow,
   value,
   caption,
   delta,
-  icon,
   onClick,
 }: {
   eyebrow: string
@@ -324,11 +264,9 @@ export function StatCard({
 }) {
   return (
     <KPICard
-      icon={icon || <BarChart3 className="w-4 h-4" />}
       label={eyebrow}
       value={value}
       trend={delta ? { text: delta.text, positive: delta.good } : undefined}
-      progressPct={parseInt(value) || 50}
       target={caption}
       onClick={onClick}
     />
@@ -350,20 +288,20 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`py-12 px-6 text-center flex flex-col items-center justify-center ${className}`}
+      className={`py-8 px-4 text-center flex flex-col items-center justify-center rounded border border-dashed border-[#E5E5E0] bg-[#F7F7F5] ${className}`}
     >
-      <div className="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mb-3.5">
-        {icon || <Inbox className="w-5 h-5 stroke-[1.75]" />}
+      <div className="text-[#6B6B65] mb-2" aria-hidden="true">
+        {icon || <Inbox className="w-5 h-5" strokeWidth={1.75} />}
       </div>
-      <h3 className="text-[16px] font-semibold text-[#102A43] m-0 mb-1">
+      <h3 className="text-[14px] font-semibold text-[#141413] m-0 mb-1">
         {title}
       </h3>
       {hint && (
-        <p className="text-[13px] text-slate-500 max-w-sm m-0 leading-normal">
+        <p className="text-[13px] text-[#52524E] max-w-sm m-0 leading-normal">
           {hint}
         </p>
       )}
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   )
 }
