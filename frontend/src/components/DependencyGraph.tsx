@@ -281,7 +281,7 @@ export default function DependencyGraph({
             markerHeight="6"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1A19A" />
           </marker>
           <marker
             id="pv-arrow-critical"
@@ -303,37 +303,27 @@ export default function DependencyGraph({
             markerHeight="7"
             orient="auto-start-reverse"
           >
-            <path d="M 0 0.5 L 10 5 L 0 9.5 z" fill="#2563EB" />
+            <path d="M 0 0.5 L 10 5 L 0 9.5 z" fill="#141413" />
           </marker>
-
-          {/* Gradients */}
-          <linearGradient id="pv-crit-line" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0D9488" />
-            <stop offset="100%" stopColor="#14B8A6" />
-          </linearGradient>
-          <linearGradient id="pv-node-crit" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#102A43" />
-            <stop offset="100%" stopColor="#1E3A5F" />
-          </linearGradient>
         </defs>
 
         {/* Phase background swimlanes / guides */}
         {!compact && (
-          <g className="opacity-40">
-            <line x1="170" y1="20" x2="170" y2="340" stroke="#E2EAF2" strokeDasharray="4 4" />
-            <line x1="365" y1="20" x2="365" y2="340" stroke="#E2EAF2" strokeDasharray="4 4" />
-            <line x1="560" y1="20" x2="560" y2="340" stroke="#E2EAF2" strokeDasharray="4 4" />
-            <text x="80" y="24" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="600" letterSpacing="0.05em">
-              PHASE 1: SCOPE
+          <g>
+            <line x1="170" y1="20" x2="170" y2="340" stroke="#E5E5E0" strokeDasharray="4 4" />
+            <line x1="365" y1="20" x2="365" y2="340" stroke="#E5E5E0" strokeDasharray="4 4" />
+            <line x1="560" y1="20" x2="560" y2="340" stroke="#E5E5E0" strokeDasharray="4 4" />
+            <text x="80" y="24" textAnchor="middle" fill="#6B6B65" fontSize="10.5" fontWeight="500" fontFamily="IBM Plex Sans, system-ui, sans-serif">
+              Phase 1 · Scope
             </text>
-            <text x="260" y="24" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="600" letterSpacing="0.05em">
-              PHASE 2: BUILD
+            <text x="260" y="24" textAnchor="middle" fill="#6B6B65" fontSize="10.5" fontWeight="500" fontFamily="IBM Plex Sans, system-ui, sans-serif">
+              Phase 2 · Build
             </text>
-            <text x="465" y="24" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="600" letterSpacing="0.05em">
-              PHASE 3: OPERATE
+            <text x="465" y="24" textAnchor="middle" fill="#6B6B65" fontSize="10.5" fontWeight="500" fontFamily="IBM Plex Sans, system-ui, sans-serif">
+              Phase 3 · Operate
             </text>
-            <text x="650" y="24" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="600" letterSpacing="0.05em">
-              PHASE 4: AUDIT
+            <text x="650" y="24" textAnchor="middle" fill="#6B6B65" fontSize="10.5" fontWeight="500" fontFamily="IBM Plex Sans, system-ui, sans-serif">
+              Phase 4 · Audit
             </text>
           </g>
         )}
@@ -371,12 +361,12 @@ export default function DependencyGraph({
                 fill="none"
                 stroke={
                   isEdgeActive
-                    ? '#2563EB'
+                    ? '#141413'
                     : isCriticalEdge
-                    ? 'url(#pv-crit-line)'
-                    : '#CBD5E1'
+                    ? '#0D9488'
+                    : '#D0D0C8'
                 }
-                strokeWidth={isEdgeActive ? 2.5 : isCriticalEdge ? 2.2 : 1.4}
+                strokeWidth={isEdgeActive ? 2.2 : isCriticalEdge ? 2 : 1.4}
                 strokeDasharray={isCriticalEdge && !isEdgeActive ? '5 3' : undefined}
                 markerEnd={
                   isEdgeActive
@@ -386,7 +376,7 @@ export default function DependencyGraph({
                     : 'url(#pv-arrow-default)'
                 }
                 opacity={isDimmed ? 0.2 : 1}
-                className="transition-all duration-200"
+                className="transition-[stroke,opacity] duration-200"
               />
             </g>
           )
@@ -410,28 +400,28 @@ export default function DependencyGraph({
               onClick={() => onSelectNode?.(isSelected ? null : node.id)}
               opacity={isDimmed ? 0.35 : 1}
             >
-              {/* Outer Glow / Halo if selected or critical */}
+              {/* Selection / hover ring */}
               {(isSelected || isHovered) && (
                 <circle
-                  r={32}
-                  fill={isCritical ? 'rgba(13, 148, 136, 0.15)' : 'rgba(37, 99, 235, 0.15)'}
-                  className="animate-pulse"
+                  r={30}
+                  fill={isSelected ? 'rgba(13, 148, 136, 0.10)' : 'rgba(20, 20, 19, 0.05)'}
+                  stroke={isSelected ? '#0D9488' : '#D0D0C8'}
+                  strokeWidth={1}
                 />
               )}
 
               {/* Node Card Container */}
               <circle
                 r={24}
-                fill={isCritical ? 'url(#pv-node-crit)' : '#FFFFFF'}
+                fill={isCritical ? '#141413' : '#FFFFFF'}
                 stroke={
                   isSelected
-                    ? '#2563EB'
+                    ? '#0D9488'
                     : isCritical
                     ? '#0D9488'
-                    : '#CBD5E1'
+                    : '#D0D0C8'
                 }
-                strokeWidth={isSelected ? 2.5 : isCritical ? 2 : 1.5}
-                filter="drop-shadow(0 2px 4px rgba(16,42,67,0.08))"
+                strokeWidth={isSelected ? 2.25 : isCritical ? 2 : 1.5}
               />
 
               {/* Department indicator ring */}
@@ -440,14 +430,14 @@ export default function DependencyGraph({
                 fill="none"
                 stroke={
                   node.status === 'Completed'
-                    ? '#10B981'
+                    ? '#0D9488'
                     : node.status === 'In Progress'
-                    ? isCritical ? '#14B8A6' : '#3B82F6'
-                    : '#94A3B8'
+                    ? isCritical ? '#14B8A6' : '#52524E'
+                    : '#A1A19A'
                 }
                 strokeWidth={1}
                 strokeDasharray={node.status === 'In Progress' ? '3 2' : undefined}
-                opacity={0.8}
+                opacity={0.85}
               />
 
               {/* Center icon / initials */}
@@ -455,34 +445,33 @@ export default function DependencyGraph({
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={9.5}
-                fontWeight={700}
-                fontFamily="Inter, system-ui, sans-serif"
-                fill={isCritical ? '#FFFFFF' : '#102A43'}
+                fontWeight={600}
+                fontFamily="IBM Plex Mono, monospace"
+                fill={isCritical ? '#FFFFFF' : '#141413'}
               >
                 {node.id.toUpperCase().slice(0, 3)}
               </text>
 
-              {/* Node Labels Pill (Below node) */}
+              {/* Node Label Box (Below node) */}
               <g transform="translate(0, 32)">
                 <rect
                   x={-58}
                   y={0}
                   width={116}
                   height={22}
-                  rx={6}
+                  rx={4}
                   fill="#FFFFFF"
-                  stroke={isSelected ? '#2563EB' : isCritical ? '#CCFBF1' : '#E2EAF2'}
+                  stroke={isSelected ? '#0D9488' : isCritical ? '#99F6E4' : '#E5E5E0'}
                   strokeWidth={1}
-                  filter="drop-shadow(0 1px 2px rgba(0,0,0,0.04))"
                 />
                 <text
                   x={0}
                   y={14}
                   textAnchor="middle"
                   fontSize={8.5}
-                  fontWeight={600}
-                  fill="#102A43"
-                  fontFamily="Inter, system-ui, sans-serif"
+                  fontWeight={500}
+                  fill="#141413"
+                  fontFamily="IBM Plex Sans, system-ui, sans-serif"
                 >
                   {node.label.length > 17 ? `${node.label.slice(0, 15)}…` : node.label}
                 </text>
@@ -495,9 +484,9 @@ export default function DependencyGraph({
                   y={-12}
                   width={56}
                   height={14}
-                  rx={4}
-                  fill={isCritical ? '#FEF2F2' : '#F1F5F9'}
-                  stroke={isCritical ? '#FECACA' : '#E2EAF2'}
+                  rx={3}
+                  fill={isCritical ? '#FEF2F2' : '#F7F7F5'}
+                  stroke={isCritical ? '#FECACA' : '#E5E5E0'}
                   strokeWidth={0.8}
                 />
                 <text
@@ -505,21 +494,21 @@ export default function DependencyGraph({
                   y={-2}
                   textAnchor="middle"
                   fontSize={7.5}
-                  fontWeight={700}
-                  fill={isCritical ? '#DC2626' : '#64748B'}
-                  fontFamily="Inter, system-ui, sans-serif"
+                  fontWeight={600}
+                  fill={isCritical ? '#B91C1C' : '#52524E'}
+                  fontFamily="IBM Plex Mono, monospace"
                 >
-                  {node.durationDays > 0 ? `${node.durationDays}d` : ''}{node.durationDays > 0 && isCritical ? ' • ' : ''}{isCritical ? 'CP' : ''}
+                  {node.durationDays > 0 ? `${node.durationDays}d` : ''}{node.durationDays > 0 && isCritical ? ' · ' : ''}{isCritical ? 'CP' : ''}
                 </text>
               </g>
 
-              {/* Critical pulse beacon on critical nodes */}
+              {/* Critical marker dot on critical nodes */}
               {isCritical && (
                 <circle
                   cx={18}
                   cy={-18}
                   r={4}
-                  fill="#DC2626"
+                  fill="#B91C1C"
                   stroke="#FFFFFF"
                   strokeWidth={1.5}
                 />
@@ -530,32 +519,32 @@ export default function DependencyGraph({
       </svg>
 
       {/* Legend & Summary Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-2 border-t border-slate-200 text-xs text-slate-600">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-2 border-t border-[#EFEFEA] text-xs text-[#52524E]">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-[#102A43] border border-teal-500 inline-block" />
-            <span className="font-medium text-slate-800">Critical Path Task (0d Float)</span>
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#141413] border border-[#0D9488] inline-block" />
+            <span className="font-medium text-[#141413]">Critical path task (0d slack)</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-white border border-slate-300 inline-block" />
-            <span>Standard Obligation</span>
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-white border border-[#D0D0C8] inline-block" />
+            <span>Standard obligation</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-5 h-0.5 bg-teal-600 inline-block" />
-            <span className="text-teal-700 font-medium">Critical Path Sequence</span>
+            <span className="w-5 h-0.5 bg-[#0D9488] inline-block" />
+            <span className="text-[#0F766E] font-medium">Critical path sequence</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500">Nodes:</span>
-          <span className="font-semibold text-slate-800">{visibleNodes.length}</span>
-          <span className="text-slate-400">|</span>
-          <span className="text-slate-500">Dependencies:</span>
-          <span className="font-semibold text-slate-800">{visibleEdges.length}</span>
-          <span className="text-slate-400">|</span>
-          <span className="text-slate-500">Critical Duration:</span>
-          <span className="font-semibold text-rose-600">
-            {nodes.filter(n => criticalSet.has(n.id)).reduce((s, n) => s + n.durationDays, 0)} Days
+        <div className="flex items-center gap-2 text-xs tabular-nums">
+          <span className="text-[#6B6B65]">Nodes</span>
+          <span className="font-medium text-[#141413]">{visibleNodes.length}</span>
+          <span className="text-[#D0D0C8]">·</span>
+          <span className="text-[#6B6B65]">Dependencies</span>
+          <span className="font-medium text-[#141413]">{visibleEdges.length}</span>
+          <span className="text-[#D0D0C8]">·</span>
+          <span className="text-[#6B6B65]">Critical duration</span>
+          <span className="font-medium text-[#B91C1C]">
+            {nodes.filter(n => criticalSet.has(n.id)).reduce((s, n) => s + n.durationDays, 0)}d
           </span>
         </div>
       </div>

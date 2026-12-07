@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { FileUp, UploadCloud, X, CheckCircle2, FileText, Layers, HardDrive, Link2, Plus } from 'lucide-react'
+import { FileUp, UploadCloud, X, CheckCircle2, FileText, Plus } from 'lucide-react'
 import { useApp } from '../App'
 import { api, pilotApi } from '../lib/api'
 import { openFilePicker } from '../lib/fileHelper'
 import EvidenceDecision from '../components/EvidenceDecision'
 import type { AssessmentDraftOut, EvidenceReviewState } from '../lib/types'
 import { canReviewRole } from '../lib/types'
-import { Card, SectionHead, StatCard, EmptyState } from '../components/ui'
+import { Card, SectionHead, EmptyState } from '../components/ui'
 
 function UploadModal({
   mapId,
@@ -65,38 +65,37 @@ function UploadModal({
 
   return (
     <div
-      className="fixed inset-0 bg-[#0C1B2D]/50 z-50 flex items-center justify-center p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 bg-[#141413]/45 z-50 flex items-center justify-center p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="bg-white rounded-xl border border-[#E2EAF2] p-7 w-full max-w-md shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-            FILE EVIDENCE
-          </span>
+      <div className="bg-white rounded-lg border border-[#E5E5E0] p-6 w-full max-w-md shadow-[var(--shadow-pop)]">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-[18px] font-semibold text-[#141413] m-0">
+              Upload evidence
+            </h2>
+            <p className="text-[12.5px] text-[#52524E] m-0 mt-1">
+              Filed under maker–checker — a different approver must approve.
+            </p>
+          </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="w-8 h-8 rounded-lg border border-[#E2EAF2] bg-[#F1F5F9] hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-[6px] border border-[#E5E5E0] bg-[#F7F7F5] hover:bg-[#EAEAE4] text-[#52524E] flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <h2 className="text-xl font-semibold text-[#102A43] m-0 mb-1">
-          Upload evidence
-        </h2>
-        <p className="text-[12.5px] text-slate-500 m-0 mb-5 leading-relaxed">
-          Filed under maker–checker — a different approver must approve.
-        </p>
 
         {done ? (
           <div className="text-center py-6">
-            <div className="w-12 h-12 rounded-full bg-teal-50 border border-teal-200 text-[#0D9488] flex items-center justify-center mx-auto mb-3">
-              <CheckCircle2 className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-lg bg-[#F0FDFA] border border-[#99F6E4] text-[#0D9488] flex items-center justify-center mx-auto mb-3">
+              <CheckCircle2 className="w-5 h-5" />
             </div>
-            <p data-testid="upload-awaiting-approval" className="text-[15px] font-bold text-[#102A43] m-0">
+            <p data-testid="upload-awaiting-approval" className="text-[14.5px] font-semibold text-[#141413] m-0">
               File submitted — awaiting approval
             </p>
-            <p className="text-[12.5px] text-slate-500 mt-1.5 mb-0">
+            <p className="text-[12.5px] text-[#52524E] mt-1.5 mb-0">
               A different approver must approve before this item can complete.
             </p>
           </div>
@@ -105,28 +104,30 @@ function UploadModal({
             {!picked ? (
               <button
                 onClick={handlePick}
-                className="w-full border-2 border-dashed border-[#E2EAF2] hover:border-[#0D9488] rounded-xl p-6 text-center cursor-pointer bg-[#F1F5F9]/50 hover:bg-teal-50/40 transition-all flex flex-col items-center justify-center gap-2 group"
+                className="w-full border border-dashed border-[#D0D0C8] hover:border-[#0D9488] rounded-[6px] p-6 text-center cursor-pointer bg-[#F7F7F5] hover:bg-[#F0FDFA]/50 transition-colors flex flex-col items-center justify-center gap-2 group"
               >
-                <div className="w-10 h-10 rounded-full bg-white border border-[#E2EAF2] group-hover:border-teal-200 text-slate-500 group-hover:text-[#0D9488] flex items-center justify-center transition-colors">
-                  <UploadCloud className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-[6px] bg-white border border-[#E5E5E0] group-hover:border-[#99F6E4] text-[#52524E] group-hover:text-[#0D9488] flex items-center justify-center transition-colors">
+                  <UploadCloud className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#102A43] m-0">Select a file</p>
-                  <p className="text-xs text-slate-500 mt-0.5 m-0">PDF, DOC, XLS, PNG, JPG · Max 20 MB</p>
+                  <p className="text-[13px] font-medium text-[#141413] m-0">Select a file</p>
+                  <p className="text-[12px] text-[#6B6B65] mt-0.5 m-0">PDF, DOC, XLS, PNG, JPG · Max 20 MB</p>
                 </div>
               </button>
             ) : (
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-[#F1F5F9] border border-[#E2EAF2]">
-                <div className="w-8 h-8 rounded-md bg-white border border-[#E2EAF2] text-[#0D9488] flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 p-3 rounded-[6px] bg-[#F7F7F5] border border-[#E5E5E0]">
+                <div className="w-8 h-8 rounded-[4px] bg-white border border-[#E5E5E0] text-[#0D9488] flex items-center justify-center shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold text-[#102A43] m-0 truncate">{picked.fileName}</p>
-                  <p className="text-[11px] text-slate-500 m-0 font-mono">{(picked.blob.size / 1024 / 1024).toFixed(2)} MB</p>
+                  <p className="text-[13px] font-medium text-[#141413] m-0 truncate">{picked.fileName}</p>
+                  <p className="text-[11.5px] text-[#6B6B65] m-0 tabular-nums">
+                    {(picked.blob.size / 1024 / 1024).toFixed(2)} MB
+                  </p>
                 </div>
                 <button
                   onClick={() => setPicked(null)}
-                  className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="w-6 h-6 rounded-[4px] flex items-center justify-center text-[#6B6B65] hover:text-[#141413] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -134,27 +135,27 @@ function UploadModal({
             )}
 
             {!mapId && (
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 m-0">
+              <p className="text-[12px] text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-[6px] p-2.5 m-0">
                 No MAP in context — open a MAP and use “Upload Evidence” to link this file.
               </p>
             )}
             {error && (
-              <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5 m-0">
+              <p className="text-[12px] text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-[6px] p-2.5 m-0">
                 {error}
               </p>
             )}
 
-            <div className="flex gap-2.5 pt-2">
+            <div className="flex gap-2 pt-1">
               <button
                 onClick={handleUpload}
                 disabled={uploading || !picked}
-                className="flex-1 h-10 rounded-lg bg-[#0D9488] hover:bg-[#0b7e73] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex-1 h-9 rounded-[6px] bg-[#0D9488] hover:bg-[#0F766E] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {uploading ? 'Filing…' : 'Submit evidence'}
               </button>
               <button
                 onClick={onClose}
-                className="px-4 h-10 rounded-lg border border-[#E2EAF2] hover:bg-slate-100 text-slate-700 text-[13px] font-medium transition-colors cursor-pointer"
+                className="px-4 h-9 rounded-[6px] border border-[#D0D0C8] bg-white hover:bg-[#F7F7F5] text-[#141413] text-[12.5px] font-medium transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -216,59 +217,82 @@ export default function EvidencePage() {
         />
       )}
 
-      <div className="w-full flex flex-col gap-6">
-        {/* KPI Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            icon={<FileText className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="Session filings"
-            value={String(recentUploads.length)}
-            caption="Files submitted this session"
-          />
-          <StatCard
-            icon={<Layers className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="Accepted types"
-            value="5"
-            caption="PDF · DOC · XLS · PNG · JPG"
-          />
-          <StatCard
-            icon={<HardDrive className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="Max file size"
-            value="20MB"
-            caption="Per-file upload limit"
-          />
-          <StatCard
-            icon={<Link2 className="w-4 h-4 text-[#0D9488]" />}
-            eyebrow="MAP linkage"
-            value={selectedId ? 'Linked' : '—'}
-            caption={selectedId ? `Folio ${selectedId.slice(0, 8)}… in context` : 'Open a MAP to link filings'}
-          />
+      <div className="space-y-5">
+        {/* Canvas Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#141413] m-0 leading-tight">
+              Evidence vault
+            </h1>
+            <p className="text-[13px] text-[#52524E] m-0 mt-1">
+              Submitted evidence files and maker-checker review status.
+            </p>
+          </div>
+
+          <button
+            onClick={() => setShowUpload(true)}
+            className="h-9 px-3.5 rounded-[6px] bg-[#0D9488] hover:bg-[#0F766E] text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>File evidence</span>
+          </button>
+        </div>
+
+        {/* 4-Cell Hairline Summary Ledger */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[#E5E5E0] rounded-lg divide-y lg:divide-y-0 divide-x divide-[#E5E5E0]">
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">Session filings</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
+              {recentUploads.length}
+            </div>
+            <span className="text-[11.5px] text-[#6B6B65]">Files submitted this session</span>
+          </div>
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">Accepted types</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
+              5
+            </div>
+            <span className="text-[11.5px] text-[#6B6B65]">PDF · DOC · XLS · PNG · JPG</span>
+          </div>
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">Max file size</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413] tabular-nums">
+              20 MB
+            </div>
+            <span className="text-[11.5px] text-[#6B6B65]">Per-file upload limit</span>
+          </div>
+          <div className="p-4">
+            <span className="text-[12px] font-medium text-[#52524E]">MAP linkage</span>
+            <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#141413]">
+              {selectedId ? 'Linked' : '—'}
+            </div>
+            <span className="text-[11.5px] text-[#6B6B65]">
+              {selectedId ? (
+                <>
+                  Folio <span className="font-mono text-[#141413]">{selectedId.slice(0, 8)}…</span> in context
+                </>
+              ) : (
+                'Open a MAP to link filings'
+              )}
+            </span>
+          </div>
         </div>
 
         {/* Evidence Vault Card */}
-        <Card pad={true}>
+        <Card>
           <SectionHead
-            eyebrow="EVIDENCE VAULT"
+            icon={<FileText className="w-[18px] h-[18px]" />}
             title="Session filings"
             sub={
               selectedId ? (
                 <>
                   Filing against MAP{' '}
-                  <strong className="font-mono text-[#102A43]">{selectedId.slice(0, 8)}…</strong>{' '}
+                  <strong className="font-mono text-[#141413]">{selectedId.slice(0, 8)}…</strong>{' '}
                   — approval requires a different approver.
                 </>
               ) : (
                 'Open a MAP task and attach supporting evidence for maker-checker review.'
               )
-            }
-            right={
-              <button
-                onClick={() => setShowUpload(true)}
-                className="h-9.5 px-3.5 rounded-lg bg-[#0D9488] hover:bg-[#0b7e73] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                <span>File evidence</span>
-              </button>
             }
           />
 
@@ -279,17 +303,17 @@ export default function EvidencePage() {
                   key={i}
                   data-testid="session-upload"
                   data-state={ev.state}
-                  className="rounded-lg p-3 bg-[#F1F5F9]/60 border border-[#E2EAF2] flex flex-col gap-2.5"
+                  className="rounded-[6px] p-3.5 bg-[#F7F7F5] border border-[#E5E5E0] flex flex-col gap-2.5"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-[10.5px] font-bold bg-white border border-[#E2EAF2] rounded-md px-2 py-1 text-slate-600 shrink-0">
+                    <span className="font-mono text-[11px] font-medium bg-white border border-[#E5E5E0] rounded-[4px] px-2 py-0.5 text-[#52524E] shrink-0">
                       {ev.ext}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-semibold text-[#102A43] m-0 truncate">
+                      <p className="text-[13px] font-medium text-[#141413] m-0 truncate">
                         {ev.name}
                       </p>
-                      <p className="text-[11px] text-slate-400 m-0 font-mono">
+                      <p className="text-[11.5px] text-[#6B6B65] m-0">
                         {ev.time}
                       </p>
                     </div>
@@ -309,13 +333,13 @@ export default function EvidencePage() {
             </div>
           ) : (
             <EmptyState
-              icon={<FileUp className="w-5 h-5 text-[#0D9488]" />}
+              icon={<FileUp className="w-5 h-5" />}
               title="No evidence filed yet"
               hint="Attach supporting documents to a MAP task. Every filing enters the maker-checker review workflow."
               action={
                 <button
                   onClick={() => setShowUpload(true)}
-                  className="h-9 px-3.5 rounded-lg bg-[#0D9488] hover:bg-[#0b7e73] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+                  className="h-8.5 px-3.5 rounded-[6px] bg-[#0D9488] hover:bg-[#0F766E] text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>File evidence</span>

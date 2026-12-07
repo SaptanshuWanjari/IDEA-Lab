@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Check, AlertCircle, AlertTriangle, Info, X } from "lucide-react"
 
 export type ToastType = "success" | "error" | "info" | "warning"
 
@@ -10,80 +11,17 @@ export interface ToastMessage {
 }
 
 const icons: Record<ToastType, React.ReactNode> = {
-  success: (
-    <svg
-      width="16"
-      height="16"
-      fill="none"
-      stroke="#1B6B4A"
-      strokeWidth="2.5"
-      viewBox="0 0 24 24"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  ),
-  error: (
-    <svg
-      width="16"
-      height="16"
-      fill="none"
-      stroke="#A83226"
-      strokeWidth="2.5"
-      viewBox="0 0 24 24"
-    >
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  ),
-  warning: (
-    <svg
-      width="16"
-      height="16"
-      fill="none"
-      stroke="#8A5E00"
-      strokeWidth="2.5"
-      viewBox="0 0 24 24"
-    >
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  ),
-  info: (
-    <svg
-      width="16"
-      height="16"
-      fill="none"
-      stroke="#13293F"
-      strokeWidth="2.5"
-      viewBox="0 0 24 24"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="8" x2="12" y2="12" />
-      <line x1="12" y1="16" x2="12.01" y2="16" />
-    </svg>
-  ),
+  success: <Check className="w-4 h-4 text-[#0D9488]" />,
+  error: <AlertCircle className="w-4 h-4 text-[#B91C1C]" />,
+  warning: <AlertTriangle className="w-4 h-4 text-[#B45309]" />,
+  info: <Info className="w-4 h-4 text-[#52524E]" />,
 }
 
-const bgColors: Record<ToastType, string> = {
-  success: "#FFFFFF",
-  error: "#FFFFFF",
-  warning: "#FFFFFF",
-  info: "#FFFFFF",
-}
-
-const borderColors: Record<ToastType, string> = {
-  success: "#C4DFCF",
-  error: "#EFC4BE",
-  warning: "#E7D3A0",
-  info: "#CBD6E2",
-}
-
-const accentColors: Record<ToastType, string> = {
-  success: "#1B6B4A",
-  error: "#A83226",
-  warning: "#8A5E00",
-  info: "#13293F",
+const borderAccent: Record<ToastType, string> = {
+  success: "border-l-[#0D9488]",
+  error: "border-l-[#B91C1C]",
+  warning: "border-l-[#B45309]",
+  info: "border-l-[#141413]",
 }
 
 interface ToastItemProps {
@@ -95,75 +33,51 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    requestAnimationFrame(() => setVisible(true))
+    const raf = requestAnimationFrame(() => setVisible(true))
     const t = setTimeout(() => {
       setVisible(false)
-      setTimeout(() => onRemove(toast.id), 300)
-    }, 4000)
-    return () => clearTimeout(t)
-  }, [])
+      setTimeout(() => onRemove(toast.id), 250)
+    }, 4500)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(t)
+    }
+  }, [toast.id, onRemove])
+
+  const shortMessage = toast.message
+    ? toast.message.replace(/\s+/g, " ").trim().slice(0, 220) +
+      (toast.message.length > 220 ? "…" : "")
+    : undefined
 
   return (
     <div
-      style={{
-        background: bgColors[toast.type],
-        border: `1px solid ${borderColors[toast.type]}`,
-        borderLeft: `3px solid ${accentColors[toast.type]}`,
-        borderRadius: 10,
-        padding: "12px 16px",
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 10,
-        boxShadow: "0 12px 40px -8px rgba(12,27,45,0.22)",
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateX(0)" : "translateX(32px)",
-        transition: "opacity 0.25s ease, transform 0.25s ease",
-        minWidth: 280,
-        maxWidth: 360,
-        cursor: "pointer",
-      }}
+      role="status"
       onClick={() => onRemove(toast.id)}
+      className={`flex items-start gap-2.5 bg-white border border-[#E5E5E0] border-l-[3px] ${borderAccent[toast.type]} rounded-lg px-3.5 py-3 shadow-[var(--shadow-pop)] w-[340px] max-w-[calc(100vw-2rem)] cursor-pointer transition-[opacity,transform] duration-200 ${
+        visible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-6"
+      }`}
     >
-      <div style={{ flexShrink: 0, marginTop: 1 }}>{icons[toast.type]}</div>
-      <div style={{ flex: 1 }}>
-        <p
-          style={{
-            fontSize: 13,
-            fontWeight: 600,
-            color: "#0A0A0A",
-            margin: 0,
-            fontFamily: "Inter",
-          }}
-        >
+      <div className="shrink-0 mt-0.5">{icons[toast.type]}</div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[13px] font-semibold text-[#141413] m-0 leading-snug">
           {toast.title}
         </p>
-        {toast.message && (
-          <p
-            style={{
-              fontSize: 11,
-              color: "#888880",
-              margin: 0,
-              marginTop: 2,
-              fontFamily: "Inter",
-            }}
-          >
-            {toast.message}
+        {shortMessage && (
+          <p className="text-[12px] text-[#52524E] m-0 mt-0.5 leading-snug line-clamp-4 break-words">
+            {shortMessage}
           </p>
         )}
       </div>
       <button
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          color: "#888880",
-          fontSize: 14,
-          padding: 0,
-          marginTop: 1,
-          flexShrink: 0,
+        type="button"
+        aria-label="Dismiss notification"
+        onClick={(e) => {
+          e.stopPropagation()
+          onRemove(toast.id)
         }}
+        className="shrink-0 text-[#6B6B65] hover:text-[#141413] p-0.5 rounded-[4px] cursor-pointer"
       >
-        ×
+        <X className="w-3.5 h-3.5" />
       </button>
     </div>
   )
@@ -176,17 +90,7 @@ interface ToastContainerProps {
 
 export function ToastContainer({ toasts, onRemove }: ToastContainerProps) {
   return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: 24,
-        right: 24,
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-        zIndex: 300,
-      }}
-    >
+    <div className="fixed bottom-6 right-6 z-[300] flex flex-col gap-2.5">
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} onRemove={onRemove} />
       ))}
