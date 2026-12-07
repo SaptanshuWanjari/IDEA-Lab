@@ -11,54 +11,28 @@ import {
   LogOut,
   ChevronRight,
   Trash2,
-  Film,
+  Database,
   RotateCw,
+  Menu,
 } from 'lucide-react'
 import { useApp } from '../App'
 import CleanDbModal from './CleanDbModal'
-
-const SUB: Record<string, string> = {
-  Dashboard: 'Command Desk · Q3 compliance cycle · All departments',
-  Regulations: 'RBI circulars ledger · Intake to MAP extraction',
-  'Regulation Detail': 'Circular folio · Obligations, owners and evidence',
-  'Digital Twin': 'Scenario estimates · Workload and timeline model',
-  'MAP Tasks': 'Measurable Action Points · Owners and due dates',
-  'MAP Review': 'Maker–checker queue · Approve, return or reject',
-  Evidence: 'Evidence vault · Traceability per MAP',
-  Reports: 'Audit packages · RBI-ready export',
-  Users: 'Officers and roles · Access control',
-  Settings: 'Account, organisation & preferences · Access control',
-  Login: 'Secure sign in',
-}
-
-function today(): string {
-  try {
-    return new Date().toLocaleDateString('en-IN', {
-      weekday: 'long',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    })
-  } catch {
-    return ''
-  }
-}
 
 export default function Header({
   title,
   onPaletteOpen,
   sidebarCollapsed,
   onToggleSidebar,
+  onOpenMobileNav,
   onLogout,
   onRefresh,
-  demoOpen,
   onDemoOpen,
-  onDemoClose,
 }: {
   title: string
   onPaletteOpen?: () => void
   sidebarCollapsed?: boolean
   onToggleSidebar?: () => void
+  onOpenMobileNav?: () => void
   onLogout?: () => void
   onRefresh?: () => void
   demoOpen?: boolean
@@ -110,7 +84,7 @@ export default function Header({
 
   const userEmail = user?.email || 'admin@pravah.in'
   const userRole = user?.role
-    ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
+    ? user.role.charAt(0).toUpperCase() + user.role.slice(1).replace(/_/g, ' ')
     : 'Administrator'
 
   const displayName = (() => {
@@ -128,141 +102,140 @@ export default function Header({
   })()
 
   return (
-    <header className="flex items-center justify-between gap-4 px-6 py-3.5 bg-white/95 backdrop-blur-md border-b border-[#E2EAF2] sticky top-0 z-40">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="h-[52px] flex items-center justify-between gap-3 px-4 md:px-5 bg-[#F7F7F5] shrink-0">
+      <div className="flex items-center gap-2.5 min-w-0">
+        {onOpenMobileNav && (
+          <button
+            type="button"
+            onClick={onOpenMobileNav}
+            aria-label="Open navigation menu"
+            className="md:hidden w-8 h-8 rounded flex items-center justify-center bg-white border border-[#E5E5E0] text-[#52524E] hover:text-[#141413] cursor-pointer"
+          >
+            <Menu className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+        )}
+
         {onToggleSidebar && (
           <button
+            type="button"
             onClick={onToggleSidebar}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
-            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center bg-transparent border border-[#E2EAF2] text-slate-500 hover:text-[#102A43] hover:bg-[#F1F5F9] transition-colors shrink-0 cursor-pointer"
+            className="hidden md:inline-flex w-8 h-8 rounded items-center justify-center bg-transparent border border-transparent hover:border-[#E5E5E0] hover:bg-white text-[#52524E] hover:text-[#141413] transition-colors shrink-0 cursor-pointer"
           >
             {sidebarCollapsed ? (
-              <PanelLeftOpen className="w-4 h-4" />
+              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
             ) : (
-              <PanelLeftClose className="w-4 h-4" />
+              <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
             )}
           </button>
         )}
 
-        <div className="min-w-0">
-          <div className="text-xs text-slate-400 mb-0.5 font-medium">{today()}</div>
-          <h1 className="text-2xl font-bold text-[#102A43] tracking-tight m-0 leading-tight">
-            {title}
-          </h1>
-          <p className="text-xs text-slate-500 m-0 whitespace-nowrap overflow-hidden text-ellipsis">
-            {SUB[title] ?? 'Bank compliance operations'}
-          </p>
+        <div className="hidden sm:flex items-center gap-1.5 text-[13px] min-w-0">
+          <span className="text-[#6B6B65]">Compliance desk</span>
+          <span className="text-[#D0D0C8]" aria-hidden="true">/</span>
+          <span className="font-medium text-[#141413] truncate">{title}</span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
-        {/* Search command bar */}
+      <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={onPaletteOpen}
-          className="hidden sm:flex items-center gap-2 w-64 md:w-72 h-9 px-3 bg-[#F1F5F9] border border-[#E2EAF2] hover:border-slate-300 rounded-lg text-slate-400 text-left transition-colors cursor-pointer"
+          className="hidden sm:flex items-center gap-2 w-60 lg:w-72 h-8 px-2.5 bg-white border border-[#E5E5E0] hover:border-[#D0D0C8] rounded text-[#6B6B65] text-left transition-colors cursor-pointer"
         >
-          <Search className="w-4 h-4 shrink-0" />
-          <span className="text-[13px] flex-1 text-slate-500">Search circulars, MAPs</span>
-          <kbd className="text-[10px] bg-white border border-[#E2EAF2] rounded px-1.5 py-0.5 text-slate-500 font-mono">
+          <Search className="w-3.5 h-3.5 text-[#6B6B65] shrink-0" strokeWidth={1.75} />
+          <span className="text-[12.5px] flex-1 truncate">Search circulars, MAPs</span>
+          <kbd className="text-[11px] bg-[#F7F7F5] border border-[#E5E5E0] rounded px-1.5 py-0.5 text-[#6B6B65] font-mono leading-none">
             ⌘K
           </kbd>
         </button>
 
-        {/* Refresh latest data button */}
         <button
           type="button"
           onClick={handleRefreshClick}
           disabled={refreshing}
-          className="h-9 px-2.5 rounded-lg border border-[#E2EAF2] bg-white hover:bg-slate-50 text-slate-600 hover:text-[#0D9488] hover:border-[#0D9488]/30 text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs shrink-0 disabled:opacity-60"
+          className="h-8 px-2.5 rounded border border-[#E5E5E0] bg-white hover:bg-[#F2F2EE] text-[#52524E] hover:text-[#141413] text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-60"
           title="Reload latest data changes from server"
           aria-label="Reload latest data"
         >
           <RotateCw
-            className={`w-3.5 h-3.5 transition-transform ${
-              refreshing ? 'animate-spin text-[#0D9488]' : 'text-slate-500'
-            }`}
+            className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#0D9488]' : 'text-[#6B6B65]'}`}
+            strokeWidth={1.75}
           />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden lg:inline">Refresh</span>
         </button>
 
-        {/* Demo Mode button */}
         <button
+          type="button"
           onClick={() => onDemoOpen?.()}
-          className="pv-btn-ghost px-3 py-1.5 gap-1.5 text-slate-500 hover:text-orange-500"
+          className="h-8 px-2.5 rounded border border-[#E5E5E0] bg-white hover:bg-[#F2F2EE] text-[#52524E] hover:text-[#141413] text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           title="Prepare the prebuilt demo workspace"
         >
-          <Film className="w-4 h-4" />
-          <span className="text-sm font-medium">Demo</span>
+          <Database className="w-3.5 h-3.5 text-[#6B6B65]" strokeWidth={1.75} />
+          <span className="hidden sm:inline">Demo data</span>
         </button>
 
-        {/* Notifications toggle */}
         <div ref={notifRef} className="relative">
           <button
+            type="button"
             onClick={() => {
-              setNotifOpen(v => !v)
+              setNotifOpen((v) => !v)
               setProfileOpen(false)
             }}
             aria-label="Notifications"
             aria-expanded={notifOpen}
-            className={`p-2 rounded-lg relative transition-colors cursor-pointer ${
+            className={`w-8 h-8 rounded border flex items-center justify-center transition-colors cursor-pointer ${
               notifOpen
-                ? 'bg-[#F1F5F9] text-[#102A43]'
-                : 'text-slate-500 hover:text-[#102A43] hover:bg-[#F1F5F9]'
+                ? 'bg-white border-[#D0D0C8] text-[#141413]'
+                : 'bg-transparent border-transparent hover:bg-white hover:border-[#E5E5E0] text-[#52524E] hover:text-[#141413]'
             }`}
           >
-            <Bell className="w-4.5 h-4.5" />
+            <Bell className="w-4 h-4" strokeWidth={1.75} />
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-xl border border-[#E2EAF2] p-4 shadow-xl z-50">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-bold text-[#102A43]">Notifications</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                  0 new
+            <div className="absolute right-0 top-full mt-1.5 w-72 bg-white rounded-md border border-[#E5E5E0] p-3.5 shadow-[var(--shadow-pop)] z-50">
+              <div className="flex items-center justify-between pb-2 border-b border-[#EFEFEA]">
+                <span className="text-[13px] font-semibold text-[#141413]">
+                  Notifications
+                </span>
+                <span className="text-[12px] text-[#6B6B65] tabular-nums">
+                  0 unread
                 </span>
               </div>
-              <div className="py-4 text-center text-xs text-slate-400">
-                No new notifications.
+              <div className="py-5 text-center text-[12.5px] text-[#6B6B65]">
+                No new compliance alerts.
               </div>
             </div>
           )}
         </div>
 
-        {/* Profile menu */}
         <div ref={profileRef} className="relative">
           <button
             type="button"
             onClick={() => {
-              setProfileOpen(v => !v)
+              setProfileOpen((v) => !v)
               setNotifOpen(false)
             }}
             aria-label="Officer Profile & Settings"
             aria-expanded={profileOpen}
             aria-haspopup="menu"
-            className={`flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl border transition-all cursor-pointer text-left select-none ${
+            className={`h-8 flex items-center gap-2 pl-1.5 pr-2 rounded border transition-colors cursor-pointer text-left select-none ${
               profileOpen
-                ? 'bg-[#F1F5F9] border-[#CBD5E1] shadow-xs'
-                : 'border-transparent hover:bg-[#F1F5F9] hover:border-[#E2EAF2]'
+                ? 'bg-white border-[#D0D0C8]'
+                : 'bg-transparent border-transparent hover:bg-white hover:border-[#E5E5E0]'
             }`}
           >
-            <div className="relative shrink-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0D9488] to-[#0B7E73] text-white font-semibold text-xs flex items-center justify-center shadow-xs">
-                {userInitials}
-              </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+            <div className="w-6 h-6 rounded bg-[#0D9488] text-white font-medium text-[11px] flex items-center justify-center shrink-0">
+              {userInitials}
             </div>
-            <div className="hidden md:block text-left">
-              <div className="text-xs font-semibold text-[#102A43] leading-tight">
-                {displayName}
-              </div>
-              <div className="text-[11px] text-slate-500 leading-tight">
-                {userRole}
-              </div>
-            </div>
+            <span className="hidden md:block text-[12.5px] font-medium text-[#141413] leading-none">
+              {displayName}
+            </span>
             <ChevronDown
-              className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                profileOpen ? 'rotate-180 text-[#0D9488]' : 'text-slate-400'
+              className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                profileOpen ? 'rotate-180 text-[#141413]' : 'text-[#6B6B65]'
               }`}
             />
           </button>
@@ -270,36 +243,28 @@ export default function Header({
           {profileOpen && (
             <div
               role="menu"
-              className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-white rounded-2xl border border-[#E2EAF2] shadow-2xl p-2 z-50 text-left transition-all animate-in fade-in slide-in-from-top-1 duration-150"
+              className="absolute right-0 top-full mt-1.5 w-72 bg-white rounded-md border border-[#E5E5E0] shadow-[var(--shadow-pop)] p-1.5 z-50 text-left"
             >
-              {/* User Identity Card */}
-              <div className="p-3 bg-gradient-to-br from-slate-50 to-[#F0FDFA] rounded-xl border border-[#E2EAF2] mb-1.5">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0D9488] to-[#0B7E73] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs ring-2 ring-white">
+              <div className="p-2.5 bg-[#F7F7F5] rounded border border-[#E5E5E0] mb-1">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded bg-[#0D9488] text-white font-semibold text-[12px] flex items-center justify-center shrink-0">
                     {userInitials}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-semibold text-[#102A43] truncate">
+                    <div className="text-[13px] font-semibold text-[#141413] truncate">
                       {displayName}
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate font-mono mt-0.5">
+                    <div className="text-[12px] text-[#6B6B65] truncate">
                       {userEmail}
                     </div>
                   </div>
                 </div>
-                <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px]">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold bg-[#0D9488]/10 text-[#0D9488]">
-                    <Shield className="w-3 h-3" />
-                    {userRole}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-emerald-600 font-medium text-[11px]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Active Session
-                  </span>
+                <div className="mt-2 pt-2 border-t border-[#E5E5E0] flex items-center justify-between text-[12px]">
+                  <span className="text-[#52524E] font-medium">{userRole}</span>
+                  <span className="text-[#166534] font-medium">Active session</span>
                 </div>
               </div>
 
-              {/* Quick Actions */}
               <div className="space-y-0.5">
                 <button
                   type="button"
@@ -308,20 +273,15 @@ export default function Header({
                     setProfileOpen(false)
                     navigate('settings', 'Profile')
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[#F1F5F9] transition-colors cursor-pointer group"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left hover:bg-[#F7F7F5] transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-[#0D9488]/10 text-slate-500 group-hover:text-[#0D9488] flex items-center justify-center shrink-0 transition-colors">
-                    <User className="w-3.5 h-3.5" />
-                  </div>
+                  <User className="w-4 h-4 text-[#6B6B65] shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12.5px] font-medium text-[#102A43] group-hover:text-[#0D9488] leading-tight">
-                      Account Profile
-                    </div>
-                    <div className="text-[10.5px] text-slate-500 leading-tight mt-0.5">
-                      Identity & officer contact info
+                    <div className="text-[13px] font-medium text-[#141413] leading-tight">
+                      Account profile
                     </div>
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-400" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#9F9F96]" />
                 </button>
 
                 <button
@@ -331,20 +291,15 @@ export default function Header({
                     setProfileOpen(false)
                     navigate('settings', 'Security')
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[#F1F5F9] transition-colors cursor-pointer group"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left hover:bg-[#F7F7F5] transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-[#0D9488]/10 text-slate-500 group-hover:text-[#0D9488] flex items-center justify-center shrink-0 transition-colors">
-                    <Shield className="w-3.5 h-3.5" />
-                  </div>
+                  <Shield className="w-4 h-4 text-[#6B6B65] shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12.5px] font-medium text-[#102A43] group-hover:text-[#0D9488] leading-tight">
+                    <div className="text-[13px] font-medium text-[#141413] leading-tight">
                       Security & MFA
                     </div>
-                    <div className="text-[10.5px] text-slate-500 leading-tight mt-0.5">
-                      Credentials, 2FA & active devices
-                    </div>
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-400" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#9F9F96]" />
                 </button>
 
                 <button
@@ -354,20 +309,15 @@ export default function Header({
                     setProfileOpen(false)
                     navigate('settings', 'Notifications')
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[#F1F5F9] transition-colors cursor-pointer group"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left hover:bg-[#F7F7F5] transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-[#0D9488]/10 text-slate-500 group-hover:text-[#0D9488] flex items-center justify-center shrink-0 transition-colors">
-                    <Settings className="w-3.5 h-3.5" />
-                  </div>
+                  <Settings className="w-4 h-4 text-[#6B6B65] shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12.5px] font-medium text-[#102A43] group-hover:text-[#0D9488] leading-tight">
-                      System Preferences
-                    </div>
-                    <div className="text-[10.5px] text-slate-500 leading-tight mt-0.5">
-                      Notifications & compliance alerts
+                    <div className="text-[13px] font-medium text-[#141413] leading-tight">
+                      System preferences
                     </div>
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-400" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#9F9F96]" />
                 </button>
 
                 {onPaletteOpen && (
@@ -378,20 +328,15 @@ export default function Header({
                       setProfileOpen(false)
                       onPaletteOpen()
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[#F1F5F9] transition-colors cursor-pointer group"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left hover:bg-[#F7F7F5] transition-colors cursor-pointer"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-[#0D9488]/10 text-slate-500 group-hover:text-[#0D9488] flex items-center justify-center shrink-0 transition-colors">
-                      <Search className="w-3.5 h-3.5" />
-                    </div>
+                    <Search className="w-4 h-4 text-[#6B6B65] shrink-0" strokeWidth={1.75} />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[12.5px] font-medium text-[#102A43] leading-tight">
-                        Quick Command Search
-                      </div>
-                      <div className="text-[10.5px] text-slate-500 leading-tight mt-0.5">
-                        Keyboard shortcut lookup
+                      <div className="text-[13px] font-medium text-[#141413] leading-tight">
+                        Command search
                       </div>
                     </div>
-                    <kbd className="text-[10px] bg-white border border-[#E2EAF2] rounded px-1.5 py-0.5 text-slate-500 font-mono">
+                    <kbd className="text-[11px] bg-[#F7F7F5] border border-[#E5E5E0] rounded px-1.5 py-0.5 text-[#6B6B65] font-mono">
                       ⌘K
                     </kbd>
                   </button>
@@ -404,26 +349,19 @@ export default function Header({
                     setProfileOpen(false)
                     setShowCleanDbModal(true)
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-rose-50 text-rose-700 transition-colors cursor-pointer group"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-rose-100 group-hover:bg-rose-200/80 text-rose-600 flex items-center justify-center shrink-0 transition-colors">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </div>
+                  <Trash2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12.5px] font-semibold leading-tight">
-                      Reset Generated Data
-                    </div>
-                    <div className="text-[10.5px] text-rose-600/80 leading-tight mt-0.5">
-                      Reset MAP tasks, evidence & audit logs
+                    <div className="text-[13px] font-medium leading-tight">
+                      Reset generated data
                     </div>
                   </div>
                 </button>
               </div>
 
-              {/* Divider */}
-              <div className="my-1.5 h-[1px] bg-[#E2EAF2]" />
+              <div className="my-1 border-t border-[#E5E5E0]" />
 
-              {/* Logout Action */}
               <button
                 type="button"
                 role="menuitem"
@@ -431,18 +369,11 @@ export default function Header({
                   setProfileOpen(false)
                   handleLogout?.()
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-left text-red-600 hover:text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer group"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-red-100/70 group-hover:bg-red-100 flex items-center justify-center shrink-0 text-red-600 transition-colors">
-                  <LogOut className="w-3.5 h-3.5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[12.5px] font-semibold leading-tight">
-                    Sign Out
-                  </div>
-                  <div className="text-[10.5px] text-red-500/80 leading-tight mt-0.5">
-                    End active session & return to login
-                  </div>
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <div className="text-[13px] font-medium leading-tight">
+                  Sign out
                 </div>
               </button>
             </div>
@@ -457,4 +388,3 @@ export default function Header({
     </header>
   )
 }
-
