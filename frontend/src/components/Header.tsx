@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import { useApp } from '../App'
 import CleanDbModal from './CleanDbModal'
-import DemoModal from './DemoModal'
 
 const SUB: Record<string, string> = {
   Dashboard: 'Command Desk · Q3 compliance cycle · All departments',
@@ -52,6 +51,9 @@ export default function Header({
   onToggleSidebar,
   onLogout,
   onRefresh,
+  demoOpen,
+  onDemoOpen,
+  onDemoClose,
 }: {
   title: string
   onPaletteOpen?: () => void
@@ -59,6 +61,9 @@ export default function Header({
   onToggleSidebar?: () => void
   onLogout?: () => void
   onRefresh?: () => void
+  demoOpen?: boolean
+  onDemoOpen?: () => void
+  onDemoClose?: () => void
 }) {
   const { user, navigate, logout: ctxLogout, refresh: ctxRefresh } = useApp()
   const handleLogout = onLogout ?? ctxLogout
@@ -74,7 +79,6 @@ export default function Header({
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [showCleanDbModal, setShowCleanDbModal] = useState(false)
-  const [demoOpen, setDemoOpen] = useState(false)
   const notifRef = useRef<HTMLDivElement>(null)
   const profileRef = useRef<HTMLDivElement>(null)
 
@@ -184,9 +188,9 @@ export default function Header({
 
         {/* Demo Mode button */}
         <button
-          onClick={() => setDemoOpen(true)}
+          onClick={() => onDemoOpen?.()}
           className="pv-btn-ghost px-3 py-1.5 gap-1.5 text-slate-500 hover:text-orange-500"
-          title="Run BoM Circulars Demo"
+          title="Prepare the prebuilt demo workspace"
         >
           <Film className="w-4 h-4" />
           <span className="text-sm font-medium">Demo</span>
@@ -208,46 +212,18 @@ export default function Header({
             }`}
           >
             <Bell className="w-4.5 h-4.5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-600 ring-2 ring-white" />
           </button>
 
           {notifOpen && (
             <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-xl border border-[#E2EAF2] p-4 shadow-xl z-50">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-bold text-[#102A43]">Notifications</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                  3 new
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                  0 new
                 </span>
               </div>
-              <div className="divide-y divide-slate-100">
-                {[
-                  {
-                    t: 'MAP overdue — IT infrastructure changes',
-                    m: 'Escalation Level 1 · 2h ago',
-                    dot: 'bg-red-500',
-                  },
-                  {
-                    t: 'Evidence batch requires review — 18 files',
-                    m: 'Evidence vault · 4h ago',
-                    dot: 'bg-amber-500',
-                  },
-                  {
-                    t: 'Circular uploaded — Credit Risk Management',
-                    m: 'Regulations · 6h ago',
-                    dot: 'bg-[#0D9488]',
-                  },
-                ].map((n, i) => (
-                  <div key={i} className="flex gap-2.5 py-2.5 first:pt-2 last:pb-0">
-                    <span className={`w-2 h-2 rounded-full ${n.dot} mt-1.5 shrink-0`} />
-                    <div className="min-w-0">
-                      <div className="text-[12.5px] font-semibold text-[#102A43] leading-snug">
-                        {n.t}
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">{n.m}</div>
-                    </div>
-                  </div>
-                ))}
+              <div className="py-4 text-center text-xs text-slate-400">
+                No new notifications.
               </div>
             </div>
           )}
@@ -477,10 +453,6 @@ export default function Header({
       <CleanDbModal
         open={showCleanDbModal}
         onClose={() => setShowCleanDbModal(false)}
-      />
-      <DemoModal
-        open={demoOpen}
-        onClose={() => setDemoOpen(false)}
       />
     </header>
   )

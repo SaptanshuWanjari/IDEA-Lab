@@ -145,6 +145,8 @@ class IngestionService:
         if not m:
             return False
         body = m.group(2).strip()
+        if body.endswith("."):
+            return False
         words = body.split()
         if len(words) > 8:
             return False
@@ -200,8 +202,10 @@ class IngestionService:
 
             # ENHANCED: Multiple clause patterns for RBI circulars
             clause_patterns = [
-                # Standard: 1.1, 2.2.1, etc.
-                r"^(\d+\.\d+(?:\.\d+)*\.?)\s+(.*)$",
+                # Standard: 1.1, 2.2.1, etc. (also handles missing space from PDF extraction like 2.1Every...)
+                r"^(\d+\.\d+(?:\.\d+)*\.?)(?:\s+|(?=[A-Z]))(.*)$",
+                # Top-level numbered paragraphs: 2. ..., 3. ..., 4.Therevised...
+                r"^(\d{1,2})\.(?:\s+|(?=[A-Z]))(.*)$",
                 # Annex: Annex A, Annex-1, Annexure I
                 r"^(Annex[-\s]?[A-Z0-9IVX]+)\s+(.*)$",
                 # Sub-clauses: (a), (i), (1)

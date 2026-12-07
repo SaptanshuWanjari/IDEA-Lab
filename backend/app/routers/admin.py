@@ -5,10 +5,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_current_user, get_session
 from app.models.user import User
+from app.config import settings
+from app.schemas.demo import FastDemoSeedResult
+from app.services.fast_demo_seed import FastDemoFixtureError, seed_fast_demo
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.post("/demo/seed-fast", response_model=FastDemoSeedResult)
+async def seed_fast_demo_workspace(
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    """Prepare the checked-in demo workspace without using the AI pipeline."""
+    if settings.environment not in ("development", "test"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    if user.role not in ("admin", "compliance_officer"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+    try:
+        return await seed_fast_demo(session, user)
+    except FastDemoFixtureError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.post("/clean-db")

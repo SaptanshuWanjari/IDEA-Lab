@@ -17,23 +17,27 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def set_auth_cookies(response: Response, access: str, refresh: str):
+    cookie_kwargs = {
+        "httponly": True,
+        "secure": settings.cookie_secure,
+        "samesite": "lax",
+        "path": "/",
+    }
+    # Explicitly set domain for cross-port localhost access
+    # This ensures cookies are shared between localhost:8000 and localhost:8443
+    cookie_kwargs["domain"] = "localhost"
+
     response.set_cookie(
         key=ACCESS_TOKEN_KEY,
         value=access,
-        httponly=True,
-        secure=False,
-        samesite="lax",
         max_age=settings.access_token_expire_minutes * 60,
-        path="/",
+        **cookie_kwargs,
     )
     response.set_cookie(
         key=REFRESH_TOKEN_KEY,
         value=refresh,
-        httponly=True,
-        secure=False,
-        samesite="lax",
         max_age=settings.refresh_token_expire_days * 86400,
-        path="/",
+        **cookie_kwargs,
     )
 
 
@@ -109,8 +113,8 @@ async def refresh(request: Request, response: Response, session: AsyncSession = 
 
 @router.post("/logout")
 async def logout(response: Response):
-    response.delete_cookie(ACCESS_TOKEN_KEY, path="/")
-    response.delete_cookie(REFRESH_TOKEN_KEY, path="/")
+    response.delete_cookie(ACCESS_TOKEN_KEY, path="/", domain="localhost")
+    response.delete_cookie(REFRESH_TOKEN_KEY, path="/", domain="localhost")
     return {"status": "ok"}
 
 

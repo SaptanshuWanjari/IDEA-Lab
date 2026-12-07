@@ -223,7 +223,11 @@ export function KPICard({
   target?: string
   onClick?: () => void
 }) {
-  const [targetLabel, targetVal] = target ? target.split(" ") : ["", ""]
+  const tokens = target ? target.trim().split(/\s+/) : []
+  const isLabelValuePair = tokens.length === 2 && /[\d%]/.test(tokens[1])
+  const [targetLabel, targetVal] = isLabelValuePair
+    ? [tokens[0], tokens[1]]
+    : ["", target ?? ""]
 
   return (
     <section

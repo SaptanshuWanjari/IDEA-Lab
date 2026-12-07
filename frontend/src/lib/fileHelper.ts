@@ -54,18 +54,31 @@ export async function openFilePicker(opts: {
     const input = document.createElement("input")
     input.type = "file"
     if (opts.accept) input.accept = opts.accept
+    let settled = false
+    const finish = (val: PickedResult | null) => {
+      if (settled) return
+      settled = true
+      window.removeEventListener("focus", onFocus)
+      resolve(val)
+    }
+    const onFocus = () => {
+      // Allow onchange to fire first if user selected a file
+      setTimeout(() => finish(null), 350)
+    }
+    input.addEventListener("cancel", () => finish(null))
     input.onchange = async () => {
       const file = input.files?.[0]
       if (!file) {
-        resolve(null)
+        finish(null)
         return
       }
-      resolve({
+      finish({
         filePath: URL.createObjectURL(file),
         fileName: file.name,
         blob: file,
       })
     }
+    window.addEventListener("focus", onFocus, { once: true })
     input.click()
   })
 }

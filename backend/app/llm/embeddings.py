@@ -1,5 +1,6 @@
 """Embedding client for Ollama's /api/embeddings endpoint."""
 
+import hashlib
 import json as _json
 
 import httpx
@@ -29,3 +30,22 @@ class EmbeddingClient:
         if "embedding" not in data:
             raise ValueError(f"Unexpected embedding response: {list(data.keys())}")
         return data["embedding"]
+
+
+class DemoEmbeddingClient:
+    """Deterministic embedding client for demo/testing without Ollama.
+    Uses SHA-256 hash to generate pseudo-random but consistent vectors.
+    """
+    DIM = 1024
+
+    def embed(self, text: str) -> list[float]:
+        # Create deterministic vector from text hash
+        hash_bytes = hashlib.sha256(text.encode()).digest()
+        # Expand to 1024 dimensions by repeating and mixing
+        vec = []
+        for i in range(self.DIM):
+            byte_idx = i % 32
+            vec.append((hash_bytes[byte_idx] / 255.0) * 2 - 1)  # -1 to 1
+        # Normalize
+        norm = sum(v * v for v in vec) ** 0.5
+        return [v / norm for v in vec] if norm > 0 else [0.0] * self.DIM

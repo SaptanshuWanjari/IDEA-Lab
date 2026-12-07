@@ -163,6 +163,7 @@ export interface DependencyGraphProps {
   customNodes?: GraphNode[]
   customEdges?: GraphEdge[]
   customCriticalPath?: string[]
+  customDurations?: Record<string, number>
 }
 
 export default function DependencyGraph({
@@ -174,27 +175,29 @@ export default function DependencyGraph({
   customNodes,
   customEdges,
   customCriticalPath,
+  customDurations,
 }: DependencyGraphProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
 
-  // Use custom or default
-  const nodes: DependencyNode[] = customNodes && customNodes.length > 0
+  // Use customNodes whenever provided; only fall back to DEFAULT_NODES if customNodes is undefined
+  const hasCustom = customNodes !== undefined
+  const nodes: DependencyNode[] = hasCustom
     ? customNodes.map((n, i) => {
-        const angle = (i / customNodes.length) * 2 * Math.PI
+        const angle = (i / Math.max(customNodes.length, 1)) * 2 * Math.PI
         const cx = 360, cy = 180, rx = 240, ry = 120
         const isCrit = (customCriticalPath || []).includes(n.id)
         return {
           id: n.id,
           code: `MAP-${(i + 1).toString().padStart(3, '0')}`,
           label: n.label || n.id.slice(0, 16),
-          department: n.department || 'Operations',
+          department: n.department || 'Unassigned',
           phase: `Step ${i + 1}`,
           status: (n.status as DependencyNode['status']) || 'In Progress',
-          durationDays: 7,
-          slackDays: isCrit ? 0 : 5,
+          durationDays: customDurations?.[n.id] ?? 0,
+          slackDays: isCrit ? 0 : 0,
           critical: isCrit,
           risk: isCrit ? 'High' : 'Low',
-          owner: n.department || 'Team Lead',
+          owner: n.department || 'Unassigned',
           description: n.label || '',
           x: Math.round(cx + rx * Math.cos(angle)),
           y: Math.round(cy + ry * Math.sin(angle)),
@@ -202,11 +205,23 @@ export default function DependencyGraph({
       })
     : DEFAULT_NODES
 
-  const edges: [string, string][] = customEdges && customEdges.length > 0
-    ? customEdges.map(e => [e.source, e.target])
+  const edges: [string, string][] = hasCustom
+    ? (customEdges ?? []).map(e => [e.source, e.target])
     : DEFAULT_EDGES
 
-  const criticalSet = new Set(customCriticalPath || DEFAULT_CRITICAL_PATH)
+  const criticalSet = new Set(hasCustom ? (customCriticalPath ?? []) : DEFAULT_CRITICAL_PATH)
+
+  if (nodes.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-14 text-center text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+        <Layers className="w-8 h-8 text-slate-300 mb-2" />
+        <p className="text-sm font-semibold text-slate-700 m-0">No dependency graph data</p>
+        <p className="text-xs text-slate-400 m-0 mt-1">
+          Upload a circular and generate MAPs to view dependencies.
+        </p>
+      </div>
+    )
+  }
 
   const activeId = selectedNodeId || hoveredNodeId
 
@@ -494,7 +509,7 @@ export default function DependencyGraph({
                   fill={isCritical ? '#DC2626' : '#64748B'}
                   fontFamily="Inter, system-ui, sans-serif"
                 >
-                  {node.durationDays}d {isCritical ? '• CP' : ''}
+                  {node.durationDays > 0 ? `${node.durationDays}d` : ''}{node.durationDays > 0 && isCritical ? ' • ' : ''}{isCritical ? 'CP' : ''}
                 </text>
               </g>
 
@@ -539,7 +554,9 @@ export default function DependencyGraph({
           <span className="font-semibold text-slate-800">{visibleEdges.length}</span>
           <span className="text-slate-400">|</span>
           <span className="text-slate-500">Critical Duration:</span>
-          <span className="font-semibold text-rose-600">47 Days</span>
+          <span className="font-semibold text-rose-600">
+            {nodes.filter(n => criticalSet.has(n.id)).reduce((s, n) => s + n.durationDays, 0)} Days
+          </span>
         </div>
       </div>
     </div>

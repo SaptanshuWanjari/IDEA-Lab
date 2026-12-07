@@ -3,7 +3,7 @@ from typing import Any
 
 from qdrant_client.models import PointStruct
 
-from app.llm.embeddings import EmbeddingClient
+from app.llm.embeddings import EmbeddingClient, DemoEmbeddingClient
 from app.schemas.document import DocumentStructure
 from app.vector.client import HybridVectorStore
 
@@ -28,9 +28,9 @@ class ChunkIdentity:
 
 
 class EmbeddingService:
-    def __init__(self, store: HybridVectorStore, embedder: EmbeddingClient | None = None):
+    def __init__(self, store: HybridVectorStore, embedder: EmbeddingClient | DemoEmbeddingClient | None = None):
         self.store = store
-        self._embedder: EmbeddingClient = embedder or EmbeddingClient()
+        self._embedder: EmbeddingClient | DemoEmbeddingClient = embedder or EmbeddingClient()
 
     def ingest(
         self,
@@ -43,7 +43,11 @@ class EmbeddingService:
         legal_entity_id: str | None = None,
         regulation_version_id: str | None = None,
         classification: str | None = None,
+        demo_mode: bool = False,
     ):
+        if demo_mode and not isinstance(self._embedder, DemoEmbeddingClient):
+            self._embedder = DemoEmbeddingClient()
+
         if doc_type in ("RBI Circular", "Regulation"):
             chunks = self._late_chunk(document)
         elif doc_type in ("Policy", "SOP"):
@@ -55,8 +59,8 @@ class EmbeddingService:
             return
 
         sample = self._embedder.embed(chunks[0]["text"])
-        # ponytail: 768 is the dimension of nomic-embed-text; used only when document has no chunks
-        dim = len(sample) if sample else 768
+        # Dimension from embedder (1024 for qwen3-embedding / demo); used only when document has no chunks
+        dim = len(sample) if sample else 1024
         self.store.ensure_collection("regulation_chunks", size=dim)
         self.store.delete_regulation("regulation_chunks", regulation_id)
         points = []

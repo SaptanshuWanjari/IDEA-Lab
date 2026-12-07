@@ -25,10 +25,8 @@ import { api } from '../lib/api'
 import type { MAPOut } from '../lib/types'
 import { Card, SectionHead, StatusChip, EmptyState } from '../components/ui'
 import {
-  DEMO_MAPS,
   DEPARTMENTS,
   OFFICERS,
-  CIRCULARS,
   enrichBackendMap,
   type KanbanTask,
   type PriorityLevel,
@@ -756,6 +754,18 @@ export default function MapTasksPage() {
     }
   }, [apiMaps, error, selectedId])
 
+  const availableDepts = useMemo(
+    () => Array.from(new Set(tasks.map(t => t.department).filter(Boolean))).sort(),
+    [tasks],
+  )
+  const availableOwners = useMemo(() => {
+    const map = new Map<string, Officer>()
+    for (const t of tasks) {
+      if (t.owner?.name && !map.has(t.owner.name)) map.set(t.owner.name, t.owner)
+    }
+    return Array.from(map.values())
+  }, [tasks])
+
   // Filtered & Sorted Tasks
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
@@ -1016,7 +1026,7 @@ export default function MapTasksPage() {
               className="h-8.5 px-2.5 bg-white border border-[#E2EAF2] rounded-lg text-slate-700 text-xs font-medium outline-none focus:border-[#0D9488] cursor-pointer"
             >
               <option value="All">All Departments</option>
-              {DEPARTMENTS.map(d => (
+              {availableDepts.map(d => (
                 <option key={d} value={d}>
                   {d}
                 </option>
@@ -1043,7 +1053,7 @@ export default function MapTasksPage() {
               className="h-8.5 px-2.5 bg-white border border-[#E2EAF2] rounded-lg text-slate-700 text-xs font-medium outline-none focus:border-[#0D9488] cursor-pointer"
             >
               <option value="All">All Owners</option>
-              {OFFICERS.map(o => (
+              {availableOwners.map(o => (
                 <option key={o.id} value={o.name}>
                   {o.name} ({o.avatar})
                 </option>

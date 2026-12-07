@@ -38,8 +38,14 @@ class MapEngine:
             )
             dept = result.scalar_one_or_none()
             if not dept:
-                _map_log.error("Department '%s' not seeded in DB — skipping MAP", g.owner_department)
-                continue
+                canonical_name = next(
+                    (d for d in _VALID_DEPARTMENTS if d.lower() == g.owner_department.lower()),
+                    g.owner_department,
+                )
+                dept = Department(name=canonical_name)
+                self.session.add(dept)
+                await self.session.flush()
+                _map_log.info("Auto-created missing department '%s'", canonical_name)
 
             source_clauses = g.source_clauses
             if valid_clause_ids is not None:

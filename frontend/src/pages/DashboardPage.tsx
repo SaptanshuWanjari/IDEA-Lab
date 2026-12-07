@@ -10,9 +10,42 @@ import {
 } from "../components/ui"
 import { useApi } from "../hooks/useApi"
 import { api } from "../lib/api"
-import type { MAPOut, RegulationOut, SimulationResponse } from "../lib/types"
+import type {
+  GraphResponse,
+  MAPOut,
+  RegulationOut,
+  SimulationResponse,
+} from "../lib/types"
 
-// ---------- Static fallback data matching spec exactly ----------
+interface DeadlineTask {
+  id: string
+  task: string
+  circular: string
+  owner: string
+  department: string
+  dueDate: string
+  status: "overdue" | "due-today" | "due-this-week" | "due-next-week"
+  statusLabel: string
+  overdueDays?: number
+}
+
+interface DeptProgress {
+  department: string
+  openMaps: number
+  predicted: number
+  target: number
+  variance: number
+  risk: "High" | "Medium" | "Low"
+}
+
+interface CircularRecord {
+  id: string
+  title: string
+  type: string
+  maps: number
+  status: string
+  uploaded: string
+}
 
 const AVATAR_COLORS = [
   "#0D9488",
@@ -38,220 +71,6 @@ function initials(name: string): string {
     .toUpperCase()
     .slice(0, 2)
 }
-
-interface DeadlineTask {
-  id: string
-  task: string
-  circular: string
-  owner: string
-  department: string
-  dueDate: string
-  status: "overdue" | "due-today" | "due-this-week" | "due-next-week"
-  statusLabel: string
-  overdueDays?: number
-}
-
-const staticDeadlines: DeadlineTask[] = [
-  {
-    id: "d1",
-    task: "Submit AML/CFT Q2 return to RBI",
-    circular: "Fraud Risk Management",
-    owner: "Vikram Rao",
-    department: "Risk",
-    dueDate: "3 Oct 2026",
-    status: "overdue",
-    statusLabel: "Overdue",
-    overdueDays: 8,
-  },
-  {
-    id: "d2",
-    task: "Complete maker-checker review",
-    circular: "Cybersecurity Controls",
-    owner: "Aisha Khan",
-    department: "Compliance",
-    dueDate: "14 Oct 2026",
-    status: "due-today",
-    statusLabel: "Due today",
-  },
-  {
-    id: "d3",
-    task: "Upload resilience test evidence",
-    circular: "Operational Resilience",
-    owner: "Priya Sharma",
-    department: "IT",
-    dueDate: "17 Oct 2026",
-    status: "due-this-week",
-    statusLabel: "Due in 3 days",
-  },
-  {
-    id: "d4",
-    task: "Draft board note for credit risk",
-    circular: "Credit Risk Management",
-    owner: "Rahul Nair",
-    department: "Risk",
-    dueDate: "20 Oct 2026",
-    status: "due-this-week",
-    statusLabel: "Due in 6 days",
-  },
-  {
-    id: "d5",
-    task: "Review outsourcing guidelines",
-    circular: "IT Governance",
-    owner: "Kiran Bhat",
-    department: "IT",
-    dueDate: "22 Oct 2026",
-    status: "due-next-week",
-    statusLabel: "Due in 11 days",
-  },
-  {
-    id: "d6",
-    task: "Audit trail validation for FX desk",
-    circular: "Operational Resilience",
-    owner: "Vikram Rao",
-    department: "Risk",
-    dueDate: "1 Oct 2026",
-    status: "overdue",
-    statusLabel: "Overdue",
-    overdueDays: 10,
-  },
-  {
-    id: "d7",
-    task: "KYC record retention sign-off",
-    circular: "Fraud Risk Management",
-    owner: "Aisha Khan",
-    department: "Compliance",
-    dueDate: "28 Sep 2026",
-    status: "overdue",
-    statusLabel: "Overdue",
-    overdueDays: 13,
-  },
-]
-
-interface DeptProgress {
-  department: string
-  openMaps: number
-  predicted: number
-  target: number
-  variance: number
-  risk: "High" | "Medium" | "Low"
-}
-
-const staticDeptProgress: DeptProgress[] = [
-  {
-    department: "Information Technology",
-    openMaps: 14,
-    predicted: 88,
-    target: 100,
-    variance: -12,
-    risk: "High",
-  },
-  {
-    department: "Risk Management",
-    openMaps: 11,
-    predicted: 74,
-    target: 100,
-    variance: -26,
-    risk: "Medium",
-  },
-  {
-    department: "Operations",
-    openMaps: 9,
-    predicted: 65,
-    target: 100,
-    variance: -35,
-    risk: "Medium",
-  },
-  {
-    department: "Branch Banking",
-    openMaps: 7,
-    predicted: 72,
-    target: 100,
-    variance: -28,
-    risk: "Low",
-  },
-  {
-    department: "Legal & Compliance",
-    openMaps: 5,
-    predicted: 92,
-    target: 100,
-    variance: -8,
-    risk: "Low",
-  },
-  {
-    department: "HR",
-    openMaps: 4,
-    predicted: 76,
-    target: 100,
-    variance: -24,
-    risk: "Medium",
-  },
-]
-
-interface CircularRecord {
-  id: string
-  title: string
-  type: string
-  maps: number
-  status: string
-  uploaded: string
-}
-
-const staticCirculars: CircularRecord[] = [
-  {
-    id: "c1",
-    title: "Master Direction — Operational Resilience",
-    type: "RBI Circular",
-    maps: 24,
-    status: "Reviewed",
-    uploaded: "28 Aug 2026",
-  },
-  {
-    id: "c2",
-    title: "Master Direction — Cybersecurity Framework",
-    type: "RBI Circular",
-    maps: 18,
-    status: "In Progress",
-    uploaded: "08 Sept 2026",
-  },
-  {
-    id: "c3",
-    title: "Guidelines on Fraud Risk Management",
-    type: "Guideline",
-    maps: 12,
-    status: "Draft",
-    uploaded: "15 Sept 2026",
-  },
-  {
-    id: "c4",
-    title: "Master Direction — Credit Risk Management",
-    type: "RBI Circular",
-    maps: 31,
-    status: "Completed",
-    uploaded: "10 Aug 2026",
-  },
-  {
-    id: "c5",
-    title: "Guidelines on MSME Lending",
-    type: "Guideline",
-    maps: 16,
-    status: "In Progress",
-    uploaded: "22 Aug 2026",
-  },
-]
-
-const predictedDelays = [
-  {
-    item: "IT infrastructure changes",
-    delay: "+18 days",
-    impact: "High" as const,
-  },
-  {
-    item: "Branch process rollout",
-    delay: "+12 days",
-    impact: "Medium" as const,
-  },
-  { item: "Regulatory reporting", delay: "+9 days", impact: "Medium" as const },
-]
 
 type DeadlineFilter = "all" | "overdue" | "due-today" | "due-this-week" | "due-next-week"
 type DeptRiskFilter = "all" | "high" | "medium" | "low"
@@ -394,12 +213,14 @@ export default function DashboardPage() {
   const circulars = (regulations ?? []).slice(0, 5)
   const regIdsKey = circulars.map((r) => r.id).join(",")
 
-  const { data: extras, loading: extrasLoading } = useApi<{
+  const { data: extras } = useApi<{
     mapsByReg: Record<string, MAPOut[]>
     simByReg: Record<string, SimulationResponse>
+    deptByMapId: Record<string, string>
   }>(async () => {
     const mapsByReg: Record<string, MAPOut[]> = {}
     const simByReg: Record<string, SimulationResponse> = {}
+    const deptByMapId: Record<string, string> = {}
     await Promise.all(
       circulars.map(async (reg) => {
         try {
@@ -416,60 +237,192 @@ export default function DashboardPage() {
         } catch {
           /* no data */
         }
+        try {
+          const g = await api.get<GraphResponse>(
+            `/regulations/${reg.id}/graph`,
+          )
+          for (const n of g.nodes ?? []) {
+            if (n.department) deptByMapId[n.id] = n.department
+          }
+        } catch {
+          /* no graph */
+        }
       }),
     )
-    return { mapsByReg, simByReg }
+    return { mapsByReg, simByReg, deptByMapId }
   }, [regIdsKey])
 
   const mapsByReg = extras?.mapsByReg ?? {}
-  const totalMaps = useMemo(
-    () => Object.values(mapsByReg).reduce((n, arr) => n + arr.length, 0),
+  const simByReg = extras?.simByReg ?? {}
+  const deptByMapId = extras?.deptByMapId ?? {}
+  const allMaps = useMemo(
+    () => Object.values(mapsByReg).flat(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [extras],
   )
+  const totalMaps = allMaps.length
 
-  const stillLoading = loading || extrasLoading
-  const usingDemoData = !stillLoading && circulars.length === 0
+  const regTitleById = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const r of regulations ?? []) {
+      map[r.id] = r.title ?? "(untitled)"
+    }
+    return map
+  }, [regulations])
+
+  const { openMaps, completedMaps, overdueMaps, liveDeadlines, liveDeptProgress } =
+    useMemo(() => {
+      const now = new Date()
+      const startOfToday = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+      ).getTime()
+
+      const open: MAPOut[] = []
+      const completed: MAPOut[] = []
+      const overdue: MAPOut[] = []
+      const deadlines: DeadlineTask[] = []
+      const deptMap: Record<
+        string,
+        { open: number; completed: number; total: number; overdue: number }
+      > = {}
+
+      for (const m of allMaps) {
+        const st = (m.status || "").toLowerCase()
+        const isDone =
+          st === "completed" ||
+          st === "approved" ||
+          m.approval_state === "approved"
+        const isRejected = st === "rejected"
+        const deptName = deptByMapId[m.id] || m.owner_department_id || "Unassigned"
+
+        if (!deptMap[deptName]) {
+          deptMap[deptName] = { open: 0, completed: 0, total: 0, overdue: 0 }
+        }
+        deptMap[deptName].total += 1
+
+        if (isDone) {
+          completed.push(m)
+          deptMap[deptName].completed += 1
+        } else if (!isRejected) {
+          open.push(m)
+          deptMap[deptName].open += 1
+
+          if (m.deadline) {
+            const d = new Date(m.deadline)
+            const diffDays = Math.round(
+              (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() -
+                startOfToday) /
+                86400000,
+            )
+            let status: DeadlineTask["status"] = "due-next-week"
+            let statusLabel = `Due in ${diffDays} days`
+            let overdueDays: number | undefined
+
+            if (diffDays < 0) {
+              overdue.push(m)
+              deptMap[deptName].overdue += 1
+              status = "overdue"
+              statusLabel = "Overdue"
+              overdueDays = Math.abs(diffDays)
+            } else if (diffDays === 0) {
+              status = "due-today"
+              statusLabel = "Due today"
+            } else if (diffDays <= 7) {
+              status = "due-this-week"
+              statusLabel =
+                diffDays === 1 ? "Due tomorrow" : `Due in ${diffDays} days`
+            }
+
+            deadlines.push({
+              id: m.id,
+              task: m.description,
+              circular: regTitleById[m.regulation_id] ?? "Regulation",
+              owner: deptName,
+              department: deptName,
+              dueDate: d.toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              }),
+              status,
+              statusLabel,
+              overdueDays,
+            })
+          }
+        }
+      }
+
+      const deptProgress: DeptProgress[] = Object.entries(deptMap).map(
+        ([department, stats]) => {
+          const predicted =
+            stats.total > 0
+              ? Math.round((stats.completed / stats.total) * 100)
+              : 0
+          const risk: DeptProgress["risk"] =
+            stats.overdue > 0 ? "High" : stats.open > 5 ? "Medium" : "Low"
+          return {
+            department,
+            openMaps: stats.open,
+            predicted,
+            target: 100,
+            variance: predicted - 100,
+            risk,
+          }
+        },
+      )
+
+      return {
+        openMaps: open,
+        completedMaps: completed,
+        overdueMaps: overdue,
+        liveDeadlines: deadlines,
+        liveDeptProgress: deptProgress,
+      }
+    }, [allMaps, regTitleById, deptByMapId])
+
+  const healthPct =
+    totalMaps > 0 ? Math.round((completedMaps.length / totalMaps) * 100) : 0
 
   // Deadline filtering
   const filterCounts = useMemo(
     () => ({
-      all: staticDeadlines.length,
-      overdue: staticDeadlines.filter((d) => d.status === "overdue").length,
-      "due-today": staticDeadlines.filter((d) => d.status === "due-today")
-        .length,
-      "due-this-week": staticDeadlines.filter(
+      all: liveDeadlines.length,
+      overdue: liveDeadlines.filter((d) => d.status === "overdue").length,
+      "due-today": liveDeadlines.filter((d) => d.status === "due-today").length,
+      "due-this-week": liveDeadlines.filter(
         (d) => d.status === "due-this-week",
       ).length,
-      "due-next-week": staticDeadlines.filter(
+      "due-next-week": liveDeadlines.filter(
         (d) => d.status === "due-next-week",
       ).length,
     }),
-    [],
+    [liveDeadlines],
   )
 
   const filteredDeadlines = useMemo(() => {
-    if (activeFilter === "all") return staticDeadlines.slice(0, 5)
-    return staticDeadlines.filter((d) => d.status === activeFilter)
-  }, [activeFilter])
+    if (activeFilter === "all") return liveDeadlines.slice(0, 5)
+    return liveDeadlines.filter((d) => d.status === activeFilter)
+  }, [activeFilter, liveDeadlines])
 
   // Department progress filtering
   const deptFilterCounts = useMemo(
     () => ({
-      all: staticDeptProgress.length,
-      high: staticDeptProgress.filter((d) => d.risk === "High").length,
-      medium: staticDeptProgress.filter((d) => d.risk === "Medium").length,
-      low: staticDeptProgress.filter((d) => d.risk === "Low").length,
+      all: liveDeptProgress.length,
+      high: liveDeptProgress.filter((d) => d.risk === "High").length,
+      medium: liveDeptProgress.filter((d) => d.risk === "Medium").length,
+      low: liveDeptProgress.filter((d) => d.risk === "Low").length,
     }),
-    [],
+    [liveDeptProgress],
   )
 
   const filteredDepts = useMemo(() => {
-    if (activeDeptFilter === "all") return staticDeptProgress
-    return staticDeptProgress.filter(
+    if (activeDeptFilter === "all") return liveDeptProgress
+    return liveDeptProgress.filter(
       (d) => d.risk.toLowerCase() === activeDeptFilter,
     )
-  }, [activeDeptFilter])
+  }, [activeDeptFilter, liveDeptProgress])
 
   const deptFilters: {
     key: DeptRiskFilter
@@ -482,22 +435,30 @@ export default function DashboardPage() {
     { key: "low", label: "Low risk", className: "pv-filter--low-risk" },
   ]
 
-  // Circular data — use live if available, else static
-  const circularTableData: CircularRecord[] =
-    !usingDemoData && circulars.length > 0
-      ? circulars.map((r) => ({
-          id: r.id,
-          title: r.title ?? "(untitled)",
-          type: "RBI Circular",
-          maps: (mapsByReg[r.id] ?? []).length,
-          status: r.status,
-          uploaded: new Date(r.created_at).toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          }),
-        }))
-      : staticCirculars
+  // Circular data — live only
+  const circularTableData: CircularRecord[] = circulars.map((r) => ({
+    id: r.id,
+    title: r.title ?? "(untitled)",
+    type: "RBI Circular",
+    maps: (mapsByReg[r.id] ?? []).length,
+    status: r.status,
+    uploaded: new Date(r.created_at).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+  }))
+
+  const activeSimulation = Object.values(simByReg)[0] ?? null
+  const deptWorkloads = activeSimulation
+    ? Object.entries(activeSimulation.department_workloads ?? {}).map(
+        ([dept, totalDays]) =>
+          [
+            dept,
+            totalDays / Math.max(activeSimulation.iterations || 1, 1),
+          ] as [string, number],
+      )
+    : []
 
   const filters: {
     key: DeadlineFilter
@@ -518,20 +479,29 @@ export default function DashboardPage() {
         <KPICard
           icon={ICONS.health}
           label="Compliance health"
-          value="94%"
-          trend={{ text: "+2.4 pp vs Q2 2026", positive: true }}
-          progressPct={94}
-          target="Target 100%"
+          value={totalMaps > 0 ? `${healthPct}%` : "—"}
+          trend={{
+            text:
+              totalMaps > 0
+                ? `${completedMaps.length} of ${totalMaps} completed`
+                : "No MAPs yet",
+            positive: totalMaps > 0 && healthPct >= 50,
+          }}
+          progressPct={healthPct}
+          target={totalMaps > 0 ? "Target 100%" : "No MAPs yet"}
         />
       </div>
       <div className="pv-span-3">
         <KPICard
           icon={ICONS.maps}
           label="Open MAPs"
-          value="23"
-          trend={{ text: "+6 vs last month", positive: false }}
-          progressPct={(23 / 40) * 100}
-          target="Total 40"
+          value={String(openMaps.length)}
+          trend={{
+            text: totalMaps > 0 ? `of ${totalMaps} total` : "No MAPs yet",
+            positive: openMaps.length === 0,
+          }}
+          progressPct={totalMaps > 0 ? (openMaps.length / totalMaps) * 100 : 0}
+          target={`Total ${totalMaps}`}
           onClick={() => navigate("map-tasks")}
         />
       </div>
@@ -539,11 +509,17 @@ export default function DashboardPage() {
         <KPICard
           icon={ICONS.overdue}
           label="Overdue MAPs"
-          value="14"
-          trend={{ text: "+3 vs last month", positive: false }}
-          progressPct={(14 / 40) * 100}
+          value={String(overdueMaps.length)}
+          trend={{
+            text:
+              overdueMaps.length > 0 ? "Action required" : "None overdue",
+            positive: overdueMaps.length === 0,
+          }}
+          progressPct={
+            totalMaps > 0 ? (overdueMaps.length / totalMaps) * 100 : 0
+          }
           progressVariant="critical"
-          target="Total 40"
+          target={`Total ${totalMaps}`}
           onClick={() => navigate("map-tasks")}
         />
       </div>
@@ -551,10 +527,16 @@ export default function DashboardPage() {
         <KPICard
           icon={ICONS.evidence}
           label="Evidence coverage"
-          value="82%"
-          trend={{ text: "+6 pp vs last month", positive: true }}
-          progressPct={82}
-          target="Target 100%"
+          value={totalMaps > 0 ? `${healthPct}%` : "—"}
+          trend={{
+            text:
+              totalMaps > 0
+                ? `${completedMaps.length} verified`
+                : "No MAPs yet",
+            positive: totalMaps > 0 && healthPct >= 50,
+          }}
+          progressPct={healthPct}
+          target={totalMaps > 0 ? "Target 100%" : "No MAPs yet"}
           onClick={() => navigate("evidence")}
         />
       </div>
@@ -1051,6 +1033,12 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
+        {circularTableData.length === 0 && (
+          <EmptyState
+            title="No circulars uploaded"
+            hint="Upload an RBI circular to start generating MAPs."
+          />
+        )}
       </Card>
 
       {/* ===== DIGITAL COMPLIANCE TWIN (5 col) ===== */}
@@ -1137,7 +1125,9 @@ export default function DashboardPage() {
                   color: "#fff",
                 }}
               >
-                91%
+                {activeSimulation?.data_completeness != null
+                  ? `${Math.round(activeSimulation.data_completeness * 100)}%`
+                  : "—"}
               </span>
               <div style={{ paddingBottom: 2 }}>
                 <div
@@ -1148,12 +1138,14 @@ export default function DashboardPage() {
                     lineHeight: 1.2,
                   }}
                 >
-                  Historical forecast accuracy
+                  Data completeness
                 </div>
                 <div
                   style={{ fontSize: 10.5, color: "#64748B", lineHeight: 1.2 }}
                 >
-                  (last 6 months)
+                  {activeSimulation
+                    ? `${activeSimulation.iterations} Monte Carlo runs`
+                    : "Awaiting simulation"}
                 </div>
               </div>
             </div>
@@ -1180,12 +1172,14 @@ export default function DashboardPage() {
                       letterSpacing: "0.04em",
                     }}
                   >
-                    Forecast horizon
+                    Median ETA
                   </div>
                   <div
                     style={{ fontSize: 12, color: "#F1F5F9", fontWeight: 600 }}
                   >
-                    8 weeks
+                    {activeSimulation
+                      ? `${Math.round(activeSimulation.median_completion_days)} days`
+                      : "—"}
                   </div>
                 </div>
               </div>
@@ -1210,7 +1204,7 @@ export default function DashboardPage() {
                       letterSpacing: "0.04em",
                     }}
                   >
-                    To 8 weeks
+                    P90 Horizon
                   </div>
                   <div
                     style={{
@@ -1219,14 +1213,16 @@ export default function DashboardPage() {
                       fontWeight: 600,
                     }}
                   >
-                    11 Oct 2026, 09:30
+                    {activeSimulation
+                      ? `${Math.round(activeSimulation.p90_completion_days)} days`
+                      : "—"}
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Critical Path Flow Strip */}
+          {/* Department Workloads / Bottleneck */}
           <div className="pv-twin-inset" style={{ marginBottom: 10 }}>
             <div
               style={{
@@ -1245,7 +1241,7 @@ export default function DashboardPage() {
                   letterSpacing: "0.05em",
                 }}
               >
-                Critical Dependency Path (Zero Slack)
+                Department Workload
               </div>
               <span
                 style={{
@@ -1255,145 +1251,84 @@ export default function DashboardPage() {
                   fontWeight: 600,
                 }}
               >
-                47d Total
+                {activeSimulation?.bottleneck_department
+                  ? `Bottleneck: ${activeSimulation.bottleneck_department}`
+                  : "No bottleneck"}
               </span>
             </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 5,
-                overflowX: "auto",
-                padding: "2px 0",
-              }}
-            >
-              {[
-                { name: "RBI Scope", days: "5d" },
-                { name: "IT Infra", days: "18d", alert: true },
-                { name: "Legal", days: "14d" },
-                { name: "Audit Rpt", days: "10d" },
-              ].map((step, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 5,
-                    flexShrink: 0,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: 600,
-                      padding: "3px 7px",
-                      borderRadius: 6,
-                      background: step.alert
-                        ? "rgba(220, 38, 38, 0.25)"
-                        : "rgba(255, 255, 255, 0.08)",
-                      border: step.alert
-                        ? "1px solid rgba(239, 68, 68, 0.5)"
-                        : "1px solid rgba(255, 255, 255, 0.12)",
-                      color: step.alert ? "#FCA5A5" : "#E2E8F0",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 4,
-                    }}
-                  >
-                    <span>{step.name}</span>
-                    <span style={{ fontSize: 9.5, opacity: 0.7 }}>
-                      {step.days}
-                    </span>
-                  </span>
-                  {idx < 3 && (
-                    <span
-                      style={{
-                        color: "rgba(20, 184, 166, 0.6)",
-                        fontSize: 10,
-                      }}
-                    >
-                      →
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Top predicted delays */}
-          <div className="pv-twin-inset">
-            <div
-              style={{
-                fontSize: 10.5,
-                fontWeight: 700,
-                color: "#94A3B8",
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-                marginBottom: 8,
-              }}
-            >
-              Top predicted delays
-            </div>
-            {predictedDelays.map((d, i) => (
+            {deptWorkloads.length > 0 ? (
               <div
-                key={i}
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
-                  padding: "6px 0",
-                  borderTop: i ? "1px solid rgba(255,255,255,0.06)" : "none",
+                  gap: 5,
+                  overflowX: "auto",
+                  padding: "2px 0",
                 }}
               >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    flexShrink: 0,
-                    background:
-                      d.impact === "High"
-                        ? "var(--critical)"
-                        : "var(--warning)",
-                  }}
-                />
-                <span style={{ flex: 1, fontSize: 12, color: "#E2E8F0" }}>
-                  {d.item}
-                </span>
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: "#fff",
-                    minWidth: 60,
-                    textAlign: "right",
-                  }}
-                >
-                  {d.delay}
-                </span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 600,
-                    padding: "2px 7px",
-                    borderRadius: 4,
-                    background:
-                      d.impact === "High"
-                        ? "rgba(220, 38, 38, 0.18)"
-                        : "rgba(217, 119, 6, 0.18)",
-                    color: d.impact === "High" ? "#FCA5A5" : "#FCD34D",
-                  }}
-                >
-                  {d.impact} impact
-                </span>
+                {deptWorkloads.map(([dept, days], idx) => {
+                  const isAlert =
+                    dept === activeSimulation?.bottleneck_department
+                  return (
+                    <div
+                      key={dept}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 5,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          padding: "3px 7px",
+                          borderRadius: 6,
+                          background: isAlert
+                            ? "rgba(220, 38, 38, 0.25)"
+                            : "rgba(255, 255, 255, 0.08)",
+                          border: isAlert
+                            ? "1px solid rgba(239, 68, 68, 0.5)"
+                            : "1px solid rgba(255, 255, 255, 0.12)",
+                          color: isAlert ? "#FCA5A5" : "#E2E8F0",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <span>{dept}</span>
+                        <span style={{ fontSize: 9.5, opacity: 0.7 }}>
+                          {Math.round(days)}d
+                        </span>
+                      </span>
+                      {idx < deptWorkloads.length - 1 && (
+                        <span
+                          style={{
+                            color: "rgba(20, 184, 166, 0.6)",
+                            fontSize: 10,
+                          }}
+                        >
+                          →
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
-            ))}
+            ) : (
+              <div style={{ fontSize: 12, color: "#94A3B8" }}>
+                No simulation data yet. Upload a circular and generate MAPs to run the digital twin.
+              </div>
+            )}
+          </div>
 
+          {/* Open Twin CTA */}
+          <div className="pv-twin-inset">
             <div
               style={{
                 display: "flex",
                 justifyContent: "flex-end",
-                marginTop: 10,
               }}
             >
               <button

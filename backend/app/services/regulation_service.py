@@ -38,7 +38,7 @@ class RegulationService:
 
         regulation = Regulation(
             id=uuid.UUID(regulation_id),
-            title=title,
+            title=title or filename,
             source_pdf_url=path,
             status="Draft",
             content_hash=content_hash,

@@ -1,8 +1,397 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
 datasource db {
   provider = "postgresql"
   url      = "postgresql://pravah:pravah@localhost:5432/pravah"
 }
 
-generator client {
-  provider = "prisma-client-js"
+model ai_runs {
+  id                    String   @id @db.VarChar(36)
+  stage                 String   @db.VarChar(50)
+  model_id              String   @db.VarChar(200)
+  provider              String   @db.VarChar(50)
+  prompt_version        String   @db.VarChar(100)
+  retrieval_manifest    Json     @db.Json
+  input_hash            String   @db.VarChar(64)
+  output_hash           String   @db.VarChar(64)
+  validator_result      Json?    @db.Json
+  reviewer_outcome      String?  @db.VarChar(50)
+  correlation_id        String?  @db.VarChar(100)
+  regulation_version_id String?  @db.VarChar(100)
+  bank_id               String?  @db.VarChar(100)
+  legal_entity_id       String?  @db.VarChar(100)
+  created_at            DateTime @db.Timestamptz(6)
+
+  @@index([bank_id], map: "ix_ai_runs_bank_id")
+  @@index([correlation_id], map: "ix_ai_runs_correlation_id")
+  @@index([legal_entity_id], map: "ix_ai_runs_legal_entity_id")
+  @@index([regulation_version_id], map: "ix_ai_runs_regulation_version_id")
+  @@index([stage], map: "ix_ai_runs_stage")
+}
+
+model alembic_version {
+  version_num String @id(map: "alembic_version_pkc") @db.VarChar(32)
+}
+
+model audit_log {
+  id              String       @id @db.Uuid
+  regulation_id   String?      @db.Uuid
+  map_id          String?      @db.Uuid
+  actor_id        String?      @db.Uuid
+  action          String       @db.VarChar(200)
+  payload         Json?        @db.Json
+  bank_id         String?      @db.VarChar(100)
+  legal_entity_id String?      @db.VarChar(100)
+  correlation_id  String?      @db.VarChar(100)
+  before          Json?        @db.Json
+  after           Json?        @db.Json
+  created_at      DateTime     @db.Timestamptz(6)
+  updated_at      DateTime     @db.Timestamptz(6)
+  users           users?       @relation(fields: [actor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  maps            maps?        @relation(fields: [map_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  regulations     regulations? @relation(fields: [regulation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([bank_id], map: "ix_audit_log_bank_id")
+  @@index([correlation_id], map: "ix_audit_log_correlation_id")
+  @@index([legal_entity_id], map: "ix_audit_log_legal_entity_id")
+}
+
+model banks {
+  id             String           @id @db.VarChar(100)
+  name           String           @db.VarChar(200)
+  legal_entities legal_entities[]
+}
+
+model department_memberships {
+  id              String      @id @db.Uuid
+  user_id         String      @db.Uuid
+  department_id   String      @db.Uuid
+  bank_id         String?     @db.VarChar(100)
+  legal_entity_id String?     @db.VarChar(100)
+  departments     departments @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users           users       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([bank_id], map: "ix_department_memberships_bank_id")
+  @@index([department_id], map: "ix_department_memberships_department_id")
+  @@index([legal_entity_id], map: "ix_department_memberships_legal_entity_id")
+  @@index([user_id], map: "ix_department_memberships_user_id")
+}
+
+model departments {
+  id                     String                   @id @db.Uuid
+  name                   String                   @unique @db.VarChar(100)
+  department_memberships department_memberships[]
+  maps                   maps[]
+}
+
+model document_artifacts {
+  id              String   @id @db.Uuid
+  object_key      String   @unique(map: "ix_document_artifacts_object_key")
+  display_name    String   @db.VarChar(500)
+  detected_mime   String?  @db.VarChar(200)
+  sha256          String   @db.VarChar(64)
+  state           String   @db.VarChar(50)
+  scan_result     String?  @db.VarChar(50)
+  bank_id         String?  @db.VarChar(100)
+  legal_entity_id String?  @db.VarChar(100)
+  classification  String?  @db.VarChar(100)
+  retention_until String?  @db.VarChar(50)
+  created_at      DateTime @db.Timestamptz(6)
+  updated_at      DateTime @db.Timestamptz(6)
+
+  @@index([bank_id], map: "ix_document_artifacts_bank_id")
+  @@index([legal_entity_id], map: "ix_document_artifacts_legal_entity_id")
+  @@index([sha256], map: "ix_document_artifacts_sha256")
+  @@index([state], map: "ix_document_artifacts_state")
+}
+
+model evidence {
+  id                   String                 @id @db.Uuid
+  map_id               String                 @db.Uuid
+  file_url             String
+  file_name            String                 @db.VarChar(500)
+  uploaded_by          String                 @db.Uuid
+  bank_id              String?                @db.VarChar(100)
+  legal_entity_id      String?                @db.VarChar(100)
+  content_text         String?
+  content_checksum     String?                @db.VarChar(128)
+  source_system        String?                @db.VarChar(100)
+  evidence_period      String?                @db.VarChar(100)
+  assessment_decision  String?                @db.VarChar(20)
+  created_at           DateTime               @db.Timestamptz(6)
+  updated_at           DateTime               @db.Timestamptz(6)
+  maps                 maps                   @relation(fields: [map_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                users                  @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  evidence_assessments evidence_assessments[]
+
+  @@index([assessment_decision], map: "ix_evidence_assessment_decision")
+  @@index([bank_id], map: "ix_evidence_bank_id")
+  @@index([legal_entity_id], map: "ix_evidence_legal_entity_id")
+  @@index([map_id], map: "ix_evidence_map_id")
+}
+
+model evidence_assessments {
+  id              String   @id @db.Uuid
+  evidence_id     String   @db.Uuid
+  map_id          String?  @db.Uuid
+  checklist       Json?    @db.Json
+  decision        String   @db.VarChar(20)
+  assessor_id     String?  @db.VarChar(100)
+  submitter_id    String?  @db.VarChar(100)
+  rationale       String?
+  bank_id         String?  @db.VarChar(100)
+  legal_entity_id String?  @db.VarChar(100)
+  created_at      DateTime @db.Timestamptz(6)
+  updated_at      DateTime @db.Timestamptz(6)
+  evidence        evidence @relation(fields: [evidence_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  maps            maps?    @relation(fields: [map_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([assessor_id], map: "ix_evidence_assessments_assessor_id")
+  @@index([bank_id], map: "ix_evidence_assessments_bank_id")
+  @@index([decision], map: "ix_evidence_assessments_decision")
+  @@index([evidence_id], map: "ix_evidence_assessments_evidence_id")
+  @@index([legal_entity_id], map: "ix_evidence_assessments_legal_entity_id")
+  @@index([map_id], map: "ix_evidence_assessments_map_id")
+}
+
+model jobs {
+  id                String   @id @db.VarChar(36)
+  kind              String   @db.VarChar(100)
+  source_version_id String?  @db.VarChar(100)
+  idempotency_key   String   @unique(map: "ix_jobs_idempotency_key") @db.VarChar(300)
+  content_hash      String?  @db.VarChar(128)
+  status            String   @db.VarChar(50)
+  retry_count       Int
+  model_version     String?  @db.VarChar(100)
+  prompt_version    String?  @db.VarChar(100)
+  error_category    String?  @db.VarChar(100)
+  correlation_id    String?  @db.VarChar(100)
+  created_at        DateTime @db.Timestamptz(6)
+  updated_at        DateTime @db.Timestamptz(6)
+
+  @@index([correlation_id], map: "ix_jobs_correlation_id")
+  @@index([kind], map: "ix_jobs_kind")
+  @@index([source_version_id], map: "ix_jobs_source_version_id")
+  @@index([status], map: "ix_jobs_status")
+}
+
+model legal_entities {
+  id      String @id @db.VarChar(100)
+  name    String @db.VarChar(200)
+  bank_id String @db.VarChar(100)
+  banks   banks  @relation(fields: [bank_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([bank_id], map: "ix_legal_entities_bank_id")
+}
+
+model map_dependencies {
+  id                                            String  @id @db.Uuid
+  map_id                                        String  @db.Uuid
+  depends_on_map_id                             String  @db.Uuid
+  dependency_type                               String? @db.VarChar(50)
+  maps_map_dependencies_depends_on_map_idTomaps maps    @relation("map_dependencies_depends_on_map_idTomaps", fields: [depends_on_map_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  maps_map_dependencies_map_idTomaps            maps    @relation("map_dependencies_map_idTomaps", fields: [map_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([map_id], map: "ix_map_dependencies_map_id")
+}
+
+model map_plan_items {
+  id                   String      @id @db.VarChar(36)
+  plan_id              String      @db.VarChar(36)
+  obligation_id        String      @db.VarChar(36)
+  map_id               String?     @db.VarChar(36)
+  description          String?
+  owner_department_id  String?     @db.VarChar(36)
+  due_date_basis       String?
+  evidence_requirement String?     @db.VarChar(100)
+  created_at           DateTime    @db.Timestamptz(6)
+  obligations          obligations @relation(fields: [obligation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  map_plans            map_plans   @relation(fields: [plan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([map_id], map: "ix_map_plan_items_map_id")
+  @@index([obligation_id], map: "ix_map_plan_items_obligation_id")
+  @@index([plan_id], map: "ix_map_plan_items_plan_id")
+}
+
+model map_plans {
+  id                    String           @id @db.VarChar(36)
+  regulation_version_id String           @db.VarChar(100)
+  version_number        Int
+  status                String           @db.VarChar(20)
+  bank_id               String?          @db.VarChar(100)
+  legal_entity_id       String?          @db.VarChar(100)
+  created_by            String?          @db.VarChar(100)
+  approved_by           String?          @db.VarChar(100)
+  rationale             String?
+  owner_department_id   String?          @db.VarChar(36)
+  due_date_basis        String?
+  raci_responsible      String?
+  raci_accountable      String?
+  raci_consulted        String?
+  raci_informed         String?
+  created_at            DateTime         @db.Timestamptz(6)
+  updated_at            DateTime         @db.Timestamptz(6)
+  map_plan_items        map_plan_items[]
+  maps                  maps[]
+
+  @@index([bank_id], map: "ix_map_plans_bank_id")
+  @@index([legal_entity_id], map: "ix_map_plans_legal_entity_id")
+  @@index([regulation_version_id], map: "ix_map_plans_regulation_version_id")
+  @@index([status], map: "ix_map_plans_status")
+}
+
+model maps {
+  id                                                        String                 @id @db.Uuid
+  regulation_id                                             String                 @db.Uuid
+  map_plan_id                                               String?                @db.VarChar(36)
+  owner_department_id                                       String                 @db.Uuid
+  description                                               String
+  deadline                                                  DateTime?              @db.Timestamptz(6)
+  status                                                    String                 @db.VarChar(50)
+  approval_state                                            String                 @db.VarChar(50)
+  submitted_by                                              String?                @db.VarChar(100)
+  confidence                                                Float?
+  reasoning                                                 String?
+  source_clauses                                            String[]               @db.VarChar
+  evidence_required                                         String?
+  evidence_requirement_type                                 String?                @db.VarChar(100)
+  estimated_days                                            Int?
+  bank_id                                                   String?                @db.VarChar(100)
+  legal_entity_id                                           String?                @db.VarChar(100)
+  created_at                                                DateTime               @db.Timestamptz(6)
+  updated_at                                                DateTime               @db.Timestamptz(6)
+  audit_log                                                 audit_log[]
+  evidence                                                  evidence[]
+  evidence_assessments                                      evidence_assessments[]
+  map_dependencies_map_dependencies_depends_on_map_idTomaps map_dependencies[]     @relation("map_dependencies_depends_on_map_idTomaps")
+  map_dependencies_map_dependencies_map_idTomaps            map_dependencies[]     @relation("map_dependencies_map_idTomaps")
+  map_plans                                                 map_plans?             @relation(fields: [map_plan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  departments                                               departments            @relation(fields: [owner_department_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  regulations                                               regulations            @relation(fields: [regulation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([bank_id], map: "ix_maps_bank_id")
+  @@index([legal_entity_id], map: "ix_maps_legal_entity_id")
+  @@index([map_plan_id], map: "ix_maps_map_plan_id")
+  @@index([regulation_id], map: "ix_maps_regulation_id")
+}
+
+model obligations {
+  id                    String           @id @db.VarChar(36)
+  regulation_version_id String           @db.VarChar(100)
+  clause_id             String           @db.VarChar(50)
+  quote                 String
+  page                  Int?
+  obligation_text       String
+  deadline_kind         String?          @db.VarChar(20)
+  deadline_value        Int?
+  deadline_unit         String?          @db.VarChar(20)
+  deadline_anchor       String?
+  owner_hint            String?          @db.VarChar(200)
+  status                String           @db.VarChar(20)
+  bank_id               String?          @db.VarChar(100)
+  legal_entity_id       String?          @db.VarChar(100)
+  created_by            String?          @db.VarChar(100)
+  reviewed_by           String?          @db.VarChar(100)
+  reviewer_rationale    String?
+  created_at            DateTime         @db.Timestamptz(6)
+  updated_at            DateTime         @db.Timestamptz(6)
+  map_plan_items        map_plan_items[]
+
+  @@index([bank_id], map: "ix_obligations_bank_id")
+  @@index([legal_entity_id], map: "ix_obligations_legal_entity_id")
+  @@index([regulation_version_id], map: "ix_obligations_regulation_version_id")
+}
+
+model regulation_versions {
+  id              String      @id @db.VarChar(36)
+  regulation_id   String      @db.Uuid
+  version_number  Int
+  content_hash    String?     @db.VarChar(128)
+  status          String      @db.VarChar(50)
+  bank_id         String?     @db.VarChar(100)
+  legal_entity_id String?     @db.VarChar(100)
+  created_at      DateTime    @db.Timestamptz(6)
+  updated_at      DateTime    @db.Timestamptz(6)
+  regulations     regulations @relation(fields: [regulation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([bank_id], map: "ix_regulation_versions_bank_id")
+  @@index([content_hash], map: "ix_regulation_versions_content_hash")
+  @@index([legal_entity_id], map: "ix_regulation_versions_legal_entity_id")
+  @@index([regulation_id], map: "ix_regulation_versions_regulation_id")
+}
+
+model regulations {
+  id                  String                @id @db.Uuid
+  title               String?               @db.VarChar(500)
+  source_pdf_url      String
+  status              String                @db.VarChar(50)
+  content_hash        String?               @db.VarChar(64)
+  summary             String?
+  effective_date      DateTime?             @db.Date
+  created_by          String                @db.Uuid
+  bank_id             String?               @db.VarChar(100)
+  legal_entity_id     String?               @db.VarChar(100)
+  created_at          DateTime              @db.Timestamptz(6)
+  updated_at          DateTime              @db.Timestamptz(6)
+  audit_log           audit_log[]
+  maps                maps[]
+  regulation_versions regulation_versions[]
+  users               users                 @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([bank_id], map: "ix_regulations_bank_id")
+  @@index([content_hash], map: "ix_regulations_content_hash")
+  @@index([legal_entity_id], map: "ix_regulations_legal_entity_id")
+}
+
+model report_snapshots {
+  id                    String   @id @db.VarChar(36)
+  regulation_version_id String   @db.VarChar(100)
+  plan_id               String?  @db.VarChar(36)
+  payload               Json     @db.Json
+  data_cutoff           DateTime @db.Timestamptz(6)
+  created_by            String?  @db.VarChar(100)
+  bank_id               String?  @db.VarChar(100)
+  legal_entity_id       String?  @db.VarChar(100)
+  created_at            DateTime @db.Timestamptz(6)
+  rationale             String?
+
+  @@index([bank_id], map: "ix_report_snapshots_bank_id")
+  @@index([legal_entity_id], map: "ix_report_snapshots_legal_entity_id")
+  @@index([plan_id], map: "ix_report_snapshots_plan_id")
+  @@index([regulation_version_id], map: "ix_report_snapshots_regulation_version_id")
+}
+
+model role_assignments {
+  id                                       String    @id @db.Uuid
+  user_id                                  String    @db.Uuid
+  bank_id                                  String?   @db.VarChar(100)
+  role_code                                String    @db.VarChar(50)
+  granted_by                               String?   @db.Uuid
+  effective_from                           DateTime  @db.Timestamptz(6)
+  effective_until                          DateTime? @db.Timestamptz(6)
+  created_at                               DateTime  @db.Timestamptz(6)
+  users_role_assignments_granted_byTousers users?    @relation("role_assignments_granted_byTousers", fields: [granted_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_role_assignments_user_idTousers    users     @relation("role_assignments_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([bank_id], map: "ix_role_assignments_bank_id")
+  @@index([role_code], map: "ix_role_assignments_role_code")
+  @@index([user_id], map: "ix_role_assignments_user_id")
+}
+
+model users {
+  id                                                  String                   @id @db.Uuid
+  email                                               String                   @unique(map: "ix_users_email") @db.VarChar(320)
+  hashed_password                                     String                   @db.VarChar(128)
+  role                                                String                   @db.VarChar(50)
+  is_active                                           Boolean
+  created_at                                          DateTime                 @db.Timestamptz(6)
+  updated_at                                          DateTime                 @db.Timestamptz(6)
+  audit_log                                           audit_log[]
+  department_memberships                              department_memberships[]
+  evidence                                            evidence[]
+  regulations                                         regulations[]
+  role_assignments_role_assignments_granted_byTousers role_assignments[]       @relation("role_assignments_granted_byTousers")
+  role_assignments_role_assignments_user_idTousers    role_assignments[]       @relation("role_assignments_user_idTousers")
 }

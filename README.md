@@ -219,6 +219,16 @@ npm run dev:desktop
 
 Web-only Vite dev: `npm run dev`. E2E tests: `npm run test:e2e` (Playwright, via `./test-e2e.sh` from repo root).
 
+### Fast in-app demo
+
+In development or test, sign in as a seeded compliance user and select **Demo**
+in the header. It creates (or reuses) the complete checked-in bank-demo
+workspace directly from fixtures, including regulations, MAPs and evidence
+metadata. This flow is idempotent and deliberately skips Ollama, document
+ingestion, Qdrant, Neo4j and MinIO; the normal upload and AI workflow is
+unchanged. The ready screen opens MAP Tasks with the seeded fixture MAPs. The
+endpoint is unavailable in pilot and production profiles.
+
 ### 5. Pull Ollama Models
 
 The Makefile reads model names from `.env`, falling back to `qwen3:8b` / `nomic-embed-text` when `.env` is absent. The committed `.env.example` defaults are:

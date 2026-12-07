@@ -18,85 +18,19 @@ import {
   EmptyState,
 } from "../components/ui"
 
-const users = [
-  {
-    id: "U-001",
-    name: "Aisha Khan",
-    email: "aisha.khan@pvtbank.com",
-    role: "Compliance Officer",
-    dept: "Compliance",
-    status: "Active",
-    lastActive: "2m ago",
-    mapsOwned: 12,
-    avatar: "AK",
-  },
-  {
-    id: "U-002",
-    name: "Vikram Rao",
-    email: "vikram.rao@pvtbank.com",
-    role: "IT Risk Manager",
-    dept: "IT",
-    status: "Active",
-    lastActive: "1h ago",
-    mapsOwned: 8,
-    avatar: "VR",
-  },
-  {
-    id: "U-003",
-    name: "Priya Sharma",
-    email: "priya.sharma@pvtbank.com",
-    role: "Operations Lead",
-    dept: "Operations",
-    status: "Active",
-    lastActive: "3h ago",
-    mapsOwned: 5,
-    avatar: "PS",
-  },
-  {
-    id: "U-004",
-    name: "Rahul Nair",
-    email: "rahul.nair@pvtbank.com",
-    role: "Risk Analyst",
-    dept: "Risk",
-    status: "Active",
-    lastActive: "5h ago",
-    mapsOwned: 11,
-    avatar: "RN",
-  },
-  {
-    id: "U-005",
-    name: "Meera Iyer",
-    email: "meera.iyer@pvtbank.com",
-    role: "Legal Counsel",
-    dept: "Legal",
-    status: "Inactive",
-    lastActive: "2d ago",
-    mapsOwned: 3,
-    avatar: "MI",
-  },
-  {
-    id: "U-006",
-    name: "Kiran Bhat",
-    email: "kiran.bhat@pvtbank.com",
-    role: "Compliance Analyst",
-    dept: "Compliance",
-    status: "Active",
-    lastActive: "30m ago",
-    mapsOwned: 4,
-    avatar: "KB",
-  },
-  {
-    id: "U-007",
-    name: "Anjali Desai",
-    email: "anjali.desai@pvtbank.com",
-    role: "Auditor",
-    dept: "Compliance",
-    status: "Pending",
-    lastActive: "Never",
-    mapsOwned: 0,
-    avatar: "AD",
-  },
-]
+interface UserRecord {
+  id: string
+  name: string
+  email: string
+  role: string
+  dept: string
+  status: string
+  lastActive: string
+  mapsOwned: number
+  avatar: string
+}
+
+const users: UserRecord[] = []
 
 const roles = [
   "Compliance Officer",
@@ -272,7 +206,7 @@ export default function UsersPage() {
           <StatCard
             icon={<Building2 className="w-4 h-4 text-[#0D9488]" />}
             eyebrow="Departments"
-            value="6"
+            value={String(new Set(users.map((u) => u.dept)).size)}
             caption="Covered functions"
           />
         </div>
@@ -437,8 +371,12 @@ export default function UsersPage() {
           {filtered.length === 0 && (
             <EmptyState
               icon={<Search className="w-5 h-5 text-slate-400" />}
-              title="No officers match"
-              hint="Clear the search input or adjust keywords to list all members."
+              title={users.length === 0 ? "No officers registered" : "No officers match"}
+              hint={
+                users.length === 0
+                  ? "Invite an officer to grant workspace access."
+                  : "Clear the search input or adjust keywords to list all members."
+              }
             />
           )}
         </Card>

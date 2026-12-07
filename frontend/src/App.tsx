@@ -8,6 +8,7 @@ import {
 import Sidebar from "./components/Sidebar"
 import Header from "./components/Header"
 import CommandPalette from "./components/CommandPalette"
+import DemoModal from "./components/DemoModal"
 import {
   ToastContainer,
   type ToastMessage,
@@ -84,6 +85,8 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true)
   const [toasts, setToasts] = useState<ToastMessage[]>([])
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem("pravah_sidebar_collapsed") === "true"
@@ -125,6 +128,11 @@ export default function App() {
     setSelectedId(id ?? null)
   }, [])
 
+  const handleRefresh = useCallback(() => {
+    setRefreshKey((k) => k + 1)
+    toast("info", "Data refreshed", "Reloaded latest changes from server.")
+  }, [toast])
+
   // Check session on mount
   useEffect(() => {
     const checkSession = async () => {
@@ -136,11 +144,15 @@ export default function App() {
           /* ignore */
         }
       }
-      api
-        .get<UserOut>("/auth/me")
-        .then((u) => setUser(u))
-        .catch(() => setUser(null))
-        .finally(() => setAuthLoading(false))
+      try {
+        const u = await api.get<UserOut>("/auth/me")
+        setUser(u)
+      } catch (err) {
+        console.debug("[Auth] Session check failed:", err)
+        setUser(null)
+      } finally {
+        setAuthLoading(false)
+      }
     }
     checkSession()
   }, [])
@@ -148,6 +160,7 @@ export default function App() {
   // Listen for navigate-to-login event from api.ts 401 handler
   useEffect(() => {
     const handler = () => {
+      console.debug("[Auth] navigate-to-login event received")
       setUser(null)
       setCurrentPage("login")
     }
@@ -222,13 +235,6 @@ export default function App() {
     setCurrentPage("login")
   }
 
-  const [refreshKey, setRefreshKey] = useState(0)
-
-  const handleRefresh = useCallback(() => {
-    setRefreshKey((k) => k + 1)
-    toast("info", "Data refreshed", "Reloaded latest changes from server.")
-  }, [toast])
-
   const ctx: NavCtx = {
     navigate: navigate as NavCtx["navigate"],
     toast,
@@ -294,12 +300,18 @@ export default function App() {
             onToggleSidebar={toggleSidebar}
             onLogout={handleLogout}
             onRefresh={handleRefresh}
+            demoOpen={demoOpen}
+            onDemoOpen={() => setDemoOpen(true)}
+            onDemoClose={() => setDemoOpen(false)}
           />
           <main
             className="flex-1 flex flex-col"
             style={{ padding: "16px 24px 40px", width: "100%", minWidth: 0 }}
           >
-            <div key={`${currentPage}-${refreshKey}`} className="pv-rise flex-1 flex flex-col">
+            <div
+              key={`${currentPage}-${refreshKey}`}
+              className="pv-rise flex-1 flex flex-col"
+            >
               {renderPage()}
             </div>
             <footer
@@ -315,7 +327,6 @@ export default function App() {
               }}
             >
               <span>PRAVAHOS · AUDIT TRAIL ENABLED · ALL ACTIONS LOGGED</span>
-              
             </footer>
           </main>
         </div>
@@ -324,6 +335,16 @@ export default function App() {
           open={paletteOpen}
           onClose={() => setPaletteOpen(false)}
           onNavigate={navigate}
+        />
+
+        <DemoModal
+          open={demoOpen}
+          onClose={() => setDemoOpen(false)}
+          onComplete={() => {
+            setDemoOpen(false)
+            handleRefresh()
+            navigate("map-tasks")
+          }}
         />
 
         <ToastContainer toasts={toasts} onRemove={removeToast} />

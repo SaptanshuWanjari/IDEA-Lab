@@ -459,12 +459,12 @@ export default function SettingsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[13.5px] font-bold text-ink truncate">
-                      Pravah Private Bank Ltd.
+                      Organisation not configured
                     </p>
-                    <StatusChip tone="ok">Authorized</StatusChip>
+                    <StatusChip tone="neutral">Unconfigured</StatusChip>
                   </div>
                   <p className="text-[11.5px] text-slate-500 mt-0.5 truncate">
-                    Scheduled Commercial Bank (Private Sector)
+                    Configure institution details via your administrator
                   </p>
                 </div>
               </div>
@@ -478,7 +478,7 @@ export default function SettingsPage() {
                     <span className="text-[12.5px]">Institution name</span>
                   </div>
                   <span className="text-[13px] font-semibold text-ink">
-                    Pravah Private Bank Ltd.
+                    Not configured
                   </span>
                 </div>
 
@@ -493,28 +493,8 @@ export default function SettingsPage() {
 
                   <div className="flex items-center gap-2">
                     <span className="pv-mono text-[12.5px] font-semibold text-ink">
-                      BANK-RBI-2019-0042
+                      —
                     </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyLicence}
-                      className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-                        copiedLicence
-                          ? "bg-teal-50 text-teal-700 border-teal-200"
-                          : "bg-white text-slate-600 border-line hover:bg-slate-50"
-                      }`}
-                      title="Copy licence identifier"
-                      aria-label="Copy licence identifier"
-                    >
-                      {copiedLicence ? (
-                        <>
-                          <Check className="w-3 h-3 text-teal-600 stroke-[2.5]" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <Copy className="w-3 h-3 text-slate-500" />
-                      )}
-                    </button>
                   </div>
                 </div>
 
@@ -527,7 +507,7 @@ export default function SettingsPage() {
                     </span>
                   </div>
                   <span className="pv-mono text-[12.5px] font-semibold text-teal-700">
-                    Q3 2026 (1 Jul – 30 Sep 2026)
+                    —
                   </span>
                 </div>
 
@@ -538,7 +518,7 @@ export default function SettingsPage() {
                     <span className="text-[12.5px]">Regulatory supervisor</span>
                   </div>
                   <span className="text-[12.5px] font-medium text-ink">
-                    Reserve Bank of India (DoBS)
+                    —
                   </span>
                 </div>
               </div>
@@ -949,30 +929,26 @@ export default function SettingsPage() {
                 {
                   name: "RBI DAKSH Reporting Gateway",
                   desc: "Automated intake of RBI circulars and regulatory return submission API.",
-                  status: "Connected",
-                  tone: "ok" as const,
-                  latency: "142ms",
+                  status: "Not configured",
+                  tone: "neutral" as const,
                 },
                 {
                   name: "Core Banking System (Finacle CBS API)",
                   desc: "Real-time department accounts and maker-checker validation bridge.",
-                  status: "Connected",
-                  tone: "ok" as const,
-                  latency: "48ms",
+                  status: "Not configured",
+                  tone: "neutral" as const,
                 },
                 {
                   name: "Slack Enterprise Grid",
                   desc: "Dispatch critical MAP deadlines and maker-checker alerts to compliance channels.",
-                  status: "Configured",
-                  tone: "ok" as const,
-                  latency: "95ms",
+                  status: "Not configured",
+                  tone: "neutral" as const,
                 },
                 {
                   name: "Evidence Vault (Encrypted S3 / MinIO)",
                   desc: "Immutable, audit-ready storage for evidentiary proof and policy documents.",
-                  status: "Connected",
+                  status: "Local MinIO",
                   tone: "ok" as const,
-                  latency: "32ms",
                 },
               ].map((conn) => (
                 <div
@@ -991,16 +967,13 @@ export default function SettingsPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="pv-mono text-[11px] text-slate-400">
-                      {conn.latency}
-                    </span>
                     <button
                       type="button"
                       onClick={() =>
                         toast(
                           "info",
-                          "Connection Tested",
-                          `${conn.name} heartbeat OK.`,
+                          "Integration Check",
+                          `${conn.name}: ${conn.status}.`,
                         )
                       }
                       className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-line rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
@@ -1045,86 +1018,26 @@ export default function SettingsPage() {
                 <span className="pv-mono text-[10.5px] text-slate-400 uppercase tracking-wide">
                   Departments
                 </span>
-                <p className="text-xl font-bold text-ink mt-1">6</p>
+                <p className="text-xl font-bold text-ink mt-1">0</p>
               </div>
               <div className="p-3 bg-slate-50 rounded-lg border border-line">
                 <span className="pv-mono text-[10.5px] text-slate-400 uppercase tracking-wide">
                   Registered Officers
                 </span>
-                <p className="text-xl font-bold text-ink mt-1">14</p>
+                <p className="text-xl font-bold text-ink mt-1">0</p>
               </div>
               <div className="p-3 bg-slate-50 rounded-lg border border-line">
                 <span className="pv-mono text-[10.5px] text-slate-400 uppercase tracking-wide">
                   Coverage Ratio
                 </span>
-                <p className="text-xl font-bold text-teal-700 mt-1">100%</p>
+                <p className="text-xl font-bold text-teal-700 mt-1">—</p>
               </div>
             </div>
 
             <div className="flex flex-col">
-              {[
-                {
-                  dept: "Information Technology",
-                  lead: "Priya Sharma",
-                  maps: 14,
-                  risk: "High",
-                },
-                {
-                  dept: "Risk Management",
-                  lead: "Vikram Rao",
-                  maps: 11,
-                  risk: "Medium",
-                },
-                {
-                  dept: "Legal & Compliance",
-                  lead: "Aisha Khan",
-                  maps: 5,
-                  risk: "Low",
-                },
-                {
-                  dept: "Operations Desk",
-                  lead: "Sunil Mehta",
-                  maps: 9,
-                  risk: "Medium",
-                },
-                {
-                  dept: "Branch Banking",
-                  lead: "Ananya Deshmukh",
-                  maps: 7,
-                  risk: "Low",
-                },
-                {
-                  dept: "Human Resources",
-                  lead: "Rohan Gupta",
-                  maps: 4,
-                  risk: "Medium",
-                },
-              ].map((row) => (
-                <div
-                  key={row.dept}
-                  className="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0"
-                >
-                  <div>
-                    <p className="text-[13px] font-semibold text-ink">
-                      {row.dept}
-                    </p>
-                    <p className="text-[11.5px] text-slate-500 mt-0.5">
-                      Lead: {row.lead}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="pv-mono text-xs text-slate-500">
-                      {row.maps} MAPs
-                    </span>
-                    <span
-                      className={`pv-risk pv-risk--${row.risk.toLowerCase()}`}
-                    >
-                      <span className="dot" />
-                      {row.risk}
-                    </span>
-                  </div>
-                </div>
-              ))}
+              <p className="text-xs text-slate-500 py-4 text-center">
+                No departments configured yet.
+              </p>
             </div>
           </Card>
         </div>
