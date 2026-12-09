@@ -1,58 +1,74 @@
-# PravahOS
+# 🌊 PravahOS
+
+<p align="center">
+  <a href="https://github.com/SaptanshuWanjari/IDEA-Lab">
+    <img alt="GitHub last commit" src="https://img.shields.io/github/last-commit/SaptanshuWanjari/IDEA-Lab">
+  </a>
+  <a href="https://github.com/SaptanshuWanjari/IDEA-Lab/blob/main/LICENSE">
+    <img alt="License" src="https://img.shields.io/github/license/SaptanshuWanjari/IDEA-Lab">
+  </a>
+  <a href="https://github.com/SaptanshuWanjari/IDEA-Lab/stargazers">
+    <img alt="Stars" src="https://img.shields.io/github/stars/SaptanshuWanjari/IDEA-Lab?style=social">
+  </a>
+</p>
 
 A React (Electron desktop) + FastAPI platform for ingesting RBI circulars, generating human-reviewed compliance MAPs (Measurable Action Points), predicting implementation bottlenecks with a Digital Compliance Twin, and producing audit-ready reports.
 
-Single-bank pilot build: legal-entity scoped auth, quarantined document custody, async ingestion jobs, cited obligation ledger, versioned MAP plans, content-level evidence review, AI provenance, immutable report snapshots, and calibrated scenario estimates.
+> **PravahOS** = Agentic Regulatory Compliance Platform  
+> Single-bank pilot build: legal-entity scoped auth, quarantined document custody, async ingestion jobs, cited obligation ledger, versioned MAP plans, content-level evidence review, AI provenance, immutable report snapshots, and calibrated scenario estimates.
 
 ---
 
-## Features
+## ✨ Features
 
-### Regulation pipeline
+### 📜 Regulation Pipeline
 
-- PDF upload with quarantined document custody (`document_artifacts`) and async jobs (`jobs` + `regulation_versions`) executed by a Dramatiq + Redis worker.
-- Reprocess endpoint (`POST /regulations/{id}/reprocess` → `202 Accepted`) for re-ingestion without re-upload.
-- Hybrid retrieval: Tantivy (BM25) + Qdrant vectors (Ollama embeddings) + LLM reranker, version-isolated per regulation.
-- Neo4j knowledge graph: clause `REQUIRES` / `AMENDS` / `DEFINES` relations with per-clause context.
+- **PDF upload** with quarantined document custody (`document_artifacts`) and async jobs (`jobs` + `regulation_versions`) executed by a Dramatiq + Redis worker
+- **Reprocess endpoint** (`POST /regulations/{id}/reprocess` → `202 Accepted`) for re-ingestion without re-upload
+- **Hybrid retrieval**: Tantivy (BM25) + Qdrant vectors (Ollama embeddings) + LLM reranker, version-isolated per regulation
+- **Neo4j knowledge graph**: clause `REQUIRES` / `AMENDS` / `DEFINES` relations with per-clause context
 
-### Governance (single-bank pilot)
+### 🏛️ Governance (Single-Bank Pilot)
 
-- Cited obligation ledger: every obligation carries source clause citations; citation-invalid predictions never count as true positives.
-- Versioned MAP plans: candidate → approve flow with `GET /maps/plans/{id}/diff`.
-- Controlled MAP workflow: explicit state transitions (`POST /maps/{id}/transition`) plus review/complete endpoints.
-- Content-level evidence: assess draft (`POST /maps/evidence/{id}/assess`) then approve (`.../approve`); only approved content-level evidence counts.
-- AI provenance: every generation/assessment run logged in `ai_runs` (model, prompt version, inputs).
-- Immutable reports: `POST /maps/snapshots` creates a content-hashed snapshot; `GET /regulations/{id}/report` serves the audit-ready report.
-- Pilot evaluation: `POST /regulations/evaluate` scores `recall`, `citation_precision`, `deadline_exact_match`, `owner_agreement`, `reviewer_edit_rate` against a versioned gold set (thresholds: recall ≥ 0.80, precision ≥ 0.90, deadline ≥ 0.90, owner ≥ 0.80).
-- Scenario estimates (never forecasts): `GET /regulations/{id}/simulate` and `POST /regulations/{id}/scenario-estimate` return `calibrated: false` with `data_quality_notes` until 30 historical actuals + backtest MAPE ≤ 0.25.
+- **Cited obligation ledger**: Every obligation carries source clause citations; citation-invalid predictions never count as true positives
+- **Versioned MAP plans**: Candidate → approve flow with `GET /maps/plans/{id}/diff`
+- **Controlled MAP workflow**: Explicit state transitions (`POST /maps/{id}/transition`) plus review/complete endpoints
+- **Content-level evidence**: Assess draft (`POST /maps/evidence/{id}/assess`) then approve (`.../approve`); only approved content-level evidence counts
+- **AI provenance**: Every generation/assessment run logged in `ai_runs` (model, prompt version, inputs)
+- **Immutable reports**: `POST /maps/snapshots` creates a content-hashed snapshot; `GET /regulations/{id}/report` serves the audit-ready report
+- **Pilot evaluation**: `POST /regulations/evaluate` scores `recall`, `citation_precision`, `deadline_exact_match`, `owner_agreement`, `reviewer_edit_rate` against a versioned gold set (thresholds: recall ≥ 0.80, precision ≥ 0.90, deadline ≥ 0.90, owner ≥ 0.80)
+- **Scenario estimates** (never forecasts): `GET /regulations/{id}/simulate` and `POST /regulations/{id}/scenario-estimate` return `calibrated: false` with `data_quality_notes` until 30 historical actuals + backtest MAPE ≤ 0.25
 
-### Auth & pilot hardening
+### 🔐 Auth & Pilot Hardening
 
-- Provisioned bank roles + invite flow (`POST /auth/invite`); public registration disabled in `pilot`/`production`.
-- Legal-entity scoped authorization: users only see their bank's scope (memberships/scopes).
-- Runtime profile validation at startup (`backend/app/config_profiles.py`): pilot refuses default `SECRET_KEY` (< 32 chars), `COOKIE_SECURE=false`, or wildcard/empty `ALLOWED_ORIGINS`.
-- HttpOnly access + refresh cookies, refresh rotation, `GET /auth/me` session check.
+- **Provisioned bank roles** + invite flow (`POST /auth/invite`); public registration disabled in `pilot`/`production`
+- **Legal-entity scoped authorization**: Users only see their bank's scope (memberships/scopes)
+- **Runtime profile validation** at startup (`backend/app/config_profiles.py`): pilot refuses default `SECRET_KEY` (< 32 chars), `COOKIE_SECURE=false`, or wildcard/empty `ALLOWED_ORIGINS`
+- **HttpOnly access + refresh cookies**, refresh rotation, `GET /auth/me` session check
 
-### Desktop UI (Electron + React + Vite + Tailwind)
+### 🖥️ Desktop UI (Electron + React 19 + Vite 8 + Tailwind 4)
 
-Pages: Dashboard, Regulations, Regulation Detail (obligation review), Digital Twin (calibrated/uncalibrated badge, seed, input snapshot), MAP Tasks (Kanban board), MAP Review (plan diff), Evidence (assess/approve), Reports (snapshot history), Users (provisioning), Settings, redesigned Login.
-Shared chrome: collapsible Sidebar with custom logo asset, Header with profile dropdown, `Cmd/Ctrl+K` command palette, `Cmd/Ctrl+B` sidebar toggle, toasts, dependency-graph visualization.
+Pages: **Dashboard**, **Regulations**, **Regulation Detail** (obligation review), **Digital Twin** (calibrated/uncalibrated badge, seed, input snapshot), **MAP Tasks** (Kanban board), **MAP Review** (plan diff), **Evidence** (assess/approve), **Reports** (snapshot history), **Users** (provisioning), **Settings**, redesigned **Login**
 
----
-
-## Tech Stack
-
-- **Frontend:** React 19, Vite, TailwindCSS, Electron desktop app, Playwright (e2e)
-- **Backend:** FastAPI, SQLAlchemy (async), Alembic, Pydantic, LangGraph, Dramatiq + Redis
-- **Databases:** PostgreSQL, Qdrant (vectors), Neo4j (knowledge graph), Redis (job broker)
-- **Storage:** MinIO (PDFs/artifacts), Tantivy (local BM25 index, persisted via `tantivy_data` volume)
-- **Models:** Ollama (local, host-side) — defaults from `.env`: `minimax-m3:cloud` (chat/rerank), `qwen3-embedding:0.6b` (embeddings)
-- **Search:** Tantivy (BM25) + Ollama embeddings + LLM reranker (30s timeout)
-- **Package Manager:** uv (Python), npm (Node)
+Shared chrome: collapsible **Sidebar** with custom logo asset, **Header** with profile dropdown, `Cmd/Ctrl+K` command palette, `Cmd/Ctrl+B` sidebar toggle, toasts, dependency-graph visualization
 
 ---
 
-## Development Setup
+## 🛠️ Tech Stack
+
+| Category | Technology |
+|----------|-----------|
+| **Frontend** | React 19, Vite 8, TailwindCSS 4, Electron 33, Playwright (e2e), Lucide React icons |
+| **Backend** | FastAPI, SQLAlchemy (async), Alembic, Pydantic, LangGraph, Dramatiq + Redis |
+| **Databases** | PostgreSQL, Qdrant (vectors), Neo4j (knowledge graph), Redis (job broker) |
+| **Storage** | MinIO (PDFs/artifacts), Tantivy (local BM25 index, persisted via `tantivy_data` volume) |
+| **Models** | Ollama (local, host-side) — defaults: `minimax-m3:cloud` (chat/rerank), `qwen3-embedding:0.6b` (embeddings) |
+| **Search** | Tantivy (BM25) + Ollama embeddings + LLM reranker (30s timeout) |
+| **Package Manager** | uv (Python), npm (Node) |
+
+---
+
+## 🚀 Development Setup
 
 ### 1. Clone and Configure
 
@@ -64,7 +80,7 @@ cp .env.example .env
 
 Edit `.env` and change `SECRET_KEY` for any non-local use. `.env` is the single source of truth for Ollama model names (consumed by both backend and `Makefile`).
 
-#### Windows Setup
+#### 🪟 Windows Setup
 
 On Windows, use PowerShell or Git Bash for the commands above. Key differences:
 
@@ -209,7 +225,7 @@ All services have Docker healthchecks, and the API/worker wait for dependencies 
 
 ### 4. Start Desktop App
 
-The UI is an Electron desktop application built with React and Vite.
+The UI is an Electron desktop application built with React 19 and Vite 8.
 
 ```bash
 cd frontend
@@ -219,15 +235,9 @@ npm run dev:desktop
 
 Web-only Vite dev: `npm run dev`. E2E tests: `npm run test:e2e` (Playwright, via `./test-e2e.sh` from repo root).
 
-### Fast in-app demo
+### 🎯 Fast In-App Demo
 
-In development or test, sign in as a seeded compliance user and select **Demo**
-in the header. It creates (or reuses) the complete checked-in bank-demo
-workspace directly from fixtures, including regulations, MAPs and evidence
-metadata. This flow is idempotent and deliberately skips Ollama, document
-ingestion, Qdrant, Neo4j and MinIO; the normal upload and AI workflow is
-unchanged. The ready screen opens MAP Tasks with the seeded fixture MAPs. The
-endpoint is unavailable in pilot and production profiles.
+In development or test, sign in as a seeded compliance user and select **Demo** in the header. It creates (or reuses) the complete checked-in bank-demo workspace directly from fixtures, including regulations, MAPs and evidence metadata. This flow is idempotent and deliberately skips Ollama, document ingestion, Qdrant, Neo4j and MinIO; the normal upload and AI workflow is unchanged. The ready screen opens MAP Tasks with the seeded fixture MAPs. The endpoint is unavailable in pilot and production profiles.
 
 ### 5. Pull Ollama Models
 
@@ -256,7 +266,7 @@ OLLAMA_EMBEDDING_MODEL=qwen3-embedding:0.6b
 OLLAMA_RERANK_MODEL=minimax-m3:cloud
 ```
 
-### Document Ingestion Requirements
+### 📄 Document Ingestion Requirements
 
 - **pdfplumber** (installed via `uv sync`) — primary text/table extraction
 - **Optional OCR** — for scanned/image-based PDFs:
@@ -305,9 +315,9 @@ The API auto-seeds a bank-demo dataset on startup (`backend/seed/bank-demo/`: re
 
 ---
 
-## Project Layout
+## 📂 Project Layout
 
-```text
+```
 IDEA-Lab/
 ├── backend/
 │   ├── app/
@@ -329,7 +339,7 @@ IDEA-Lab/
 │   ├── tests/
 │   ├── pyproject.toml
 │   └── requirements.txt     # generated from pyproject.toml via `uv export`
-├── frontend/                # Electron desktop app (React + Vite + Tailwind)
+├── frontend/                # Electron desktop app (React 19 + Vite 8 + Tailwind 4)
 │   ├── electron/            # Electron main process
 │   ├── src/
 │   │   ├── pages/           # Dashboard, Regulations, RegulationDetail, DigitalTwin,
@@ -339,19 +349,22 @@ IDEA-Lab/
 │   │   ├── lib/ hooks/ data/
 │   │   └── logo.svg
 │   └── tests/e2e/           # Playwright tests
+├── prisma/                  # Prisma schema (if applicable)
 ├── scripts/
 │   └── seed_demo.py         # Legacy demo seeder
+├── docs/                    # Local design notes, evaluations, and pilot protocol (gitignored)
 ├── docker-compose.yml
 ├── Makefile
 ├── .env.example
-└── test-e2e.sh
+├── test-e2e.sh
+└── README.md
 ```
 
 Note: `docs/` is gitignored (local-only design notes, evaluations, and the pilot evaluation protocol).
 
 ---
 
-## Common Commands
+## ⌨️ Common Commands
 
 | Command                                                 | Purpose                                                                       |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -364,12 +377,13 @@ Note: `docs/` is gitignored (local-only design notes, evaluations, and the pilot
 | `make test`                                             | Run backend tests                                                             |
 | `make test-e2e`                                         | Run Playwright e2e via `test-e2e.sh`                                          |
 | `make shell-api`                                        | Bash into the API container                                                   |
+| `make clean-db`                                         | Clean database (reset all data)                                               |
 | `cd backend && uv run pytest tests/test_reranker.py -v` | Run one test file                                                             |
 | `python scripts/seed_demo.py --pdf sample.pdf`          | Legacy seed: demo user + upload/regulation                                    |
 
 ---
 
-## Quick Smoke Test
+## 🧪 Quick Smoke Test
 
 After `make setup` and pulling models:
 
@@ -404,22 +418,42 @@ curl "http://localhost:8000/reports/$REG/report" -b cookies.txt
 
 ---
 
-## Testing with AI
+## 🤖 Testing with AI
 
 The platform is designed to be tested alongside an LLM. Useful prompts:
 
-- **Generate synthetic RBI circulars** for upload tests.
-- **Generate expected MAPs** from extracted clauses and compare to `/generate` output.
-- **Validate dependency graphs** against `/regulations/{id}/graph`.
-- **Judge retrieval quality** against `RetrievalService.search` results.
-- **Audit compliance reports** for missing evidence or uncovered clauses.
+- **Generate synthetic RBI circulars** for upload tests
+- **Generate expected MAPs** from extracted clauses and compare to `/generate` output
+- **Validate dependency graphs** against `/regulations/{id}/graph`
+- **Judge retrieval quality** against `RetrievalService.search` results
+- **Audit compliance reports** for missing evidence or uncovered clauses
 
 ---
 
-## Notes
+## 📝 Notes
 
 - Do not commit `.env` or database credentials. `docs/` is gitignored — don't rely on it for onboarding.
 - The backend defaults to local services; override with environment variables.
 - `requirements.txt` is generated from `pyproject.toml` via `uv export`.
 - The reranker is LLM-based and intentionally synchronous in the MVP; latency is bounded by a 30s timeout.
 - `cookies.txt` is gitignored; auth uses HttpOnly cookies, not bearer tokens.
+- Frontend uses **Lucide React** for icons and **Tailwind CSS** for styling (see `frontend/AGENTS.md`).
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please read our contributing guidelines before submitting PRs.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+## 🙏 Acknowledgments
+
+- Built as a submission for SuRaksha Cyber Hackathon 2.0
+- Inspired by the need to make regulatory compliance predictable rather than reactive
