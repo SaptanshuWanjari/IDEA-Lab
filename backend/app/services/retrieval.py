@@ -150,7 +150,7 @@ class Reranker:
             try:
                 response = httpx.post(
                     f"{self.url.rstrip('/')}/api/chat",
-                    json={"model": self.model, "messages": messages, "stream": False, "options": options},
+                    json={"model": self.model, "messages": messages, "stream": False, "think": False, "options": options},
                     timeout=httpx.Timeout(settings.ollama_rerank_timeout, connect=settings.ollama_rerank_connect_timeout),
                 )
                 response.raise_for_status()

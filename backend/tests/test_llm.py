@@ -24,6 +24,38 @@ def test_llm_client_chat_mocked():
     assert result == "hello"
 
 
+def test_llm_client_chat_demo_prefers_configured_model_then_falls_back():
+    with patch("app.llm.client.settings.ollama_chat_model", "qwen3.5:35b"):
+        client = LLMClient()
+        called_models = []
+
+        def fake_chat(messages, temperature=None, max_tokens=None):
+            called_models.append(client.model)
+            if client.model == "qwen3.5:35b":
+                return "ok-dgx"
+            raise RuntimeError("unexpected")
+
+        with patch.object(client, "chat", side_effect=fake_chat):
+            assert client.chat_demo([{"role": "user", "content": "hi"}]) == "ok-dgx"
+
+        assert called_models == ["qwen3.5:35b"]
+        assert client.model == "qwen3.5:35b"
+
+        called_models.clear()
+
+        def fake_chat_fallback(messages, temperature=None, max_tokens=None):
+            called_models.append(client.model)
+            if client.model == "qwen3:8b":
+                return "ok-primary"
+            raise RuntimeError("404")
+
+        with patch.object(client, "chat", side_effect=fake_chat_fallback):
+            assert client.chat_demo([{"role": "user", "content": "hi"}]) == "ok-primary"
+
+        assert called_models == ["qwen3.5:35b", "qwen3:8b"]
+        assert client.model == "qwen3.5:35b"
+
+
 def test_embedding_client_embed_mocked():
     client = EmbeddingClient()
     mock_response = MagicMock()

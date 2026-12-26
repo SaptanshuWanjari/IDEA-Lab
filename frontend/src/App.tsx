@@ -167,6 +167,7 @@ export default function App() {
   }, [toast])
 
   useEffect(() => {
+    let cancelled = false
     const checkSession = async () => {
       if (import.meta.env.DEV && !sessionStorage.getItem("dev-started")) {
         sessionStorage.setItem("dev-started", "true")
@@ -178,15 +179,18 @@ export default function App() {
       }
       try {
         const u = await api.get<UserOut>("/auth/me")
-        setUser(u)
+        if (!cancelled) setUser(u)
       } catch (err) {
         console.debug("[Auth] Session check failed:", err)
-        setUser(null)
+        if (!cancelled) setUser(null)
       } finally {
-        setAuthLoading(false)
+        if (!cancelled) setAuthLoading(false)
       }
     }
     checkSession()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {

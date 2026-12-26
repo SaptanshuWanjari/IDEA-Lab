@@ -1,6 +1,14 @@
 const BASE_URL =
   import.meta.env.VITE_API_URL as string | undefined ?? "http://localhost:8000"
 
+const AUTH_NO_REFRESH_PATHS = new Set([
+  "/auth/me",
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/logout",
+])
+
 let _isRefreshing = false
 
 async function refreshTokens(): Promise<boolean> {
@@ -49,7 +57,8 @@ async function request<T>(
 
   console.debug("[Auth] Request to", path, "status:", res.status)
 
-  if (res.status === 401) {
+  const basePath = path.split("?")[0]
+  if (res.status === 401 && !AUTH_NO_REFRESH_PATHS.has(basePath)) {
     const refreshed = await refreshTokens()
     if (refreshed) {
       res = await doFetch()

@@ -551,6 +551,7 @@ function KanbanCard({
 
   return (
     <div
+      data-testid="map-task-row"
       draggable
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
@@ -1223,6 +1224,7 @@ export default function MapTasksPage() {
                 {filteredTasks.map(task => (
                   <tr
                     key={task.id}
+                    data-testid="map-task-row"
                     tabIndex={0}
                     role="button"
                     aria-label={`Open MAP details for ${task.description}`}

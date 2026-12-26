@@ -203,3 +203,91 @@ async def test_regulation_service_create_tags_new_rows_with_scope():
     reg = await svc.create(b"%PDF-1.4 pdf-bytes\n%%EOF", "r.pdf", "T", str(uuid.uuid4()), scope=scope)
     assert reg.bank_id == "bank-a"
     assert reg.legal_entity_id == "entity-a"
+
+
+# ------------------------------------------------- GET /maps/ scope filtering
+def test_list_maps_scopes_by_tenant_and_entity():
+    from sqlalchemy.dialects import postgresql
+
+    from app import dependencies
+    from app.models.map import MAP
+    from app.routers.maps import router as maps_router
+
+    app = FastAPI()
+    app.include_router(maps_router)
+
+    scope = _scope(bank="bank-a", entities=("entity-a",))
+    reg_a = uuid.uuid4()
+    reg_b = uuid.uuid4()
+    own_map = MAP(
+        id=uuid.uuid4(),
+        regulation_id=reg_a,
+        owner_department_id=uuid.uuid4(),
+        description="Own MAP",
+        source_clauses=[],
+        status="Pending",
+        approval_state="Draft",
+        bank_id="bank-a",
+        legal_entity_id="entity-a",
+        created_at=datetime.now(timezone.utc),
+    )
+    other_entity_map = MAP(
+        id=uuid.uuid4(),
+        regulation_id=reg_b,
+        owner_department_id=uuid.uuid4(),
+        description="Other entity MAP",
+        source_clauses=[],
+        status="Pending",
+        approval_state="Draft",
+        bank_id="bank-a",
+        legal_entity_id="entity-b",
+        created_at=datetime.now(timezone.utc),
+    )
+    all_maps = [own_map, other_entity_map]
+    executed = []
+
+    class _FakeResult:
+        def __init__(self, rows):
+            self._rows = rows
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return self._rows
+
+    async def _fake_session():
+        s = MagicMock()
+
+        async def _execute(stmt):
+            executed.append(stmt)
+            compiled = stmt.compile(dialect=postgresql.dialect())
+            params = compiled.params
+            rows = [
+                m
+                for m in all_maps
+                if m.bank_id == params.get("bank_id_1")
+                and m.legal_entity_id in (params.get("legal_entity_id_1") or [])
+            ]
+            return _FakeResult(rows)
+
+        s.execute = _execute
+        return s
+
+    async def _fake_user():
+        return SimpleNamespace(id=scope.user_id)
+
+    async def _fake_scope():
+        return scope
+
+    app.dependency_overrides[dependencies.get_session] = _fake_session
+    app.dependency_overrides[dependencies.get_current_user] = _fake_user
+    app.dependency_overrides[dependencies.get_request_scope] = _fake_scope
+
+    client = TestClient(app, raise_server_exceptions=True)
+    resp = client.get("/maps/")
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert [row["id"] for row in body] == [str(own_map.id)]
+    sql_text = str(executed[0].compile(dialect=postgresql.dialect()))
+    assert "maps.bank_id" in sql_text and "maps.legal_entity_id" in sql_text

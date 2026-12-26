@@ -79,10 +79,16 @@ services:
 
   worker:
     build: ./backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command: uv run dramatiq app.workers --queues pravah --processes 1 --threads 4
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pravah}:${POSTGRES_PASSWORD:-pravah}@postgres:5432/${POSTGRES_DB:-pravah}
       REDIS_URL: redis://redis:6379/0
+      OLLAMA_URL: ${DOCKER_OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:8b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      OLLAMA_RERANK_MODEL: ${OLLAMA_RERANK_MODEL:-qwen2.5:14b}
       SECRET_KEY: ${SECRET_KEY:-dev-secret-change-in-production}
       ENVIRONMENT: ${ENVIRONMENT:-development}
     depends_on:
@@ -109,7 +115,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
       REDIS_URL: redis://redis:6379/0
-      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_URL: ${DOCKER_OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:8b}
       OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
       OLLAMA_RERANK_MODEL: ${OLLAMA_RERANK_MODEL:-qwen2.5:14b}
@@ -132,7 +138,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
-      - tantivy_data:/tmp/pravah_tantivy
+      - tantivy_data:/tmp/pravah_tantivy_v2
 
 volumes:
   postgres_data:

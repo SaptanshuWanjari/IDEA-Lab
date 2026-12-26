@@ -1,5 +1,14 @@
-import { defineConfig } from "@playwright/test"
-import path from "path"
+import { defineConfig, chromium } from "@playwright/test"
+import fs from "fs"
+
+const customExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+const hasBundledChromium = (() => {
+  try {
+    return fs.existsSync(chromium.executablePath())
+  } catch {
+    return false
+  }
+})()
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -12,6 +21,11 @@ export default defineConfig({
   reporter: "list",
   use: {
     trace: "on-first-retry",
+    ...(customExecutable
+      ? { launchOptions: { executablePath: customExecutable } }
+      : !hasBundledChromium
+        ? { channel: "chrome" }
+        : {}),
   },
   webServer: [
     {

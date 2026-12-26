@@ -120,9 +120,6 @@ class LLMClient:
                 if os.getenv("OPENAI_API_KEY"):
                     return self._openai_chat(messages, temperature, max_tokens)
                 raise e
-            if os.getenv("OPENAI_API_KEY"):
-                return self._openai_chat(messages, temperature, max_tokens)
-            raise e
 
     def chat_demo(
         self,
@@ -130,9 +127,21 @@ class LLMClient:
         temperature: float | None = None,
         max_tokens: int | None = None,
     ) -> str:
-        """Chat with demo fallback chain: qwen3:8b -> llama3.2:latest."""
+        """Chat with demo fallback chain, preferring configured model first."""
         original_model = self.model
-        for model_name in [self.DEMO_MODELS["primary"], self.DEMO_MODELS["fallback"]]:
+        candidates = list(
+            dict.fromkeys(
+                m
+                for m in (
+                    original_model,
+                    settings.ollama_chat_model,
+                    self.DEMO_MODELS["primary"],
+                    self.DEMO_MODELS["fallback"],
+                )
+                if m
+            )
+        )
+        for model_name in candidates:
             try:
                 self.model = model_name
                 result = self.chat(messages, temperature, max_tokens)

@@ -234,22 +234,23 @@ test.describe("pilot review workflow", () => {
     // Link uploads to map-1 via the MAP's own Upload Evidence entry point
     // (sidebar navigation clears the selection, so go through map-review).
     await page.locator('button[title="MAP Tasks"]').click()
-    await page.locator("text=File quarterly compliance return").first().click()
+    await page.locator('[data-testid="map-task-row"]').first().click()
+    await page.getByRole("button", { name: "Open Full Maker-Checker Review" }).click()
     await page.getByRole("button", { name: "Upload Evidence" }).click()
-    await expect(page.locator("text=Uploading evidence for MAP")).toBeVisible({
+    await expect(page.locator("text=Filing against MAP")).toBeVisible({
       timeout: 10000,
     })
 
-    await page.getByRole("button", { name: "Upload Evidence" }).click()
-    await page.locator("text=Click to pick a file").click()
-    await page.locator("text=Submit Evidence").click()
+    await page.getByRole("button", { name: "File evidence" }).first().click()
+    await page.locator("text=Select a file").click()
+    await page.locator("text=Submit evidence").click()
 
     // Submit lands in "awaiting approval" — never a green Completed badge.
     await expect(
       page.locator('[data-testid="upload-awaiting-approval"]'),
     ).toBeVisible({ timeout: 10000 })
-    // Close the modal via the × button.
-    await page.locator('button:has-text("×")').first().click()
+    // Close the modal via the Close button.
+    await page.getByRole("button", { name: "Close" }).click()
 
     const item = page.locator('[data-testid="session-upload"]')
     await expect(item).toBeVisible()
@@ -312,7 +313,8 @@ test.describe("pilot review workflow", () => {
     ).toBeVisible({ timeout: 20000 })
 
     await page.locator('button[title="MAP Tasks"]').click()
-    await page.locator("text=File quarterly compliance return").first().click()
+    await page.locator('[data-testid="map-task-row"]').first().click()
+    await page.getByRole("button", { name: "Open Full Maker-Checker Review" }).click()
 
     await page.locator('[data-testid="plan-candidate-input"]').fill("plan-new")
     await page.locator('[data-testid="plan-previous-input"]').fill("plan-old")

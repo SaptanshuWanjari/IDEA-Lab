@@ -25,7 +25,7 @@ from app.schemas.map import (
     PlanDiffOut,
 )
 from app.services.audit import AuditService
-from app.services.authorization import AuthorizationError, Capability, RequestScope, authorize
+from app.services.authorization import AuthorizationError, Capability, RequestScope, authorize, scoped_select
 from app.services.document_pipeline import FileRejectedError
 from app.services.evidence_assessment import approve_evidence, assess_evidence
 from app.services.evidence_service import EvidenceService
@@ -181,8 +181,9 @@ async def list_maps(
     regulation_id: Optional[str] = None,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(get_current_user),
+    scope: RequestScope | None = Depends(get_request_scope),
 ):
-    stmt = select(MAP)
+    stmt = scoped_select(MAP, scope) if isinstance(scope, RequestScope) else select(MAP)
     if regulation_id:
         stmt = stmt.where(MAP.regulation_id == regulation_id)
     result = await session.execute(stmt)

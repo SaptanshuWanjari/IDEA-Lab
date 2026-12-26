@@ -23,6 +23,19 @@ def test_reranker_sorts_by_score():
     assert result[1]["id"] == "a"
 
 
+def test_reranker_disables_thinking_in_ollama_payload():
+    reranker = Reranker(model="qwen3.5:35b", url="http://test")
+    mock_response = MagicMock()
+    mock_response.json.return_value = {"message": {"content": "a: 8"}}
+    mock_response.raise_for_status = MagicMock()
+
+    with patch("app.services.retrieval.httpx.post", return_value=mock_response) as mock_post:
+        reranker.rerank("query", [{"id": "a", "text": "first", "score": 0.5}])
+
+    payload = mock_post.call_args.kwargs["json"]
+    assert payload["think"] is False
+
+
 def test_reranker_build_prompt_includes_ids_and_text():
     reranker = Reranker()
     candidates = [{"id": "x", "text": "clause text"}]
@@ -281,3 +294,16 @@ def test_reranker_fallback_on_malformed_response():
 
     assert result[0]["id"] == "b"
     assert result[1]["id"] == "a"
+
+
+def test_reranker_disables_thinking_in_ollama_payload():
+    reranker = Reranker(model="qwen3.5:35b", url="http://test")
+    mock_response = MagicMock()
+    mock_response.json.return_value = {"message": {"content": "a: 8"}}
+    mock_response.raise_for_status = MagicMock()
+
+    with patch("app.services.retrieval.httpx.post", return_value=mock_response) as mock_post:
+        reranker.rerank("query", [{"id": "a", "text": "first", "score": 0.5}])
+
+    payload = mock_post.call_args.kwargs["json"]
+    assert payload["think"] is False

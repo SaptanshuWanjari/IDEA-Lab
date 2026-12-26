@@ -35,12 +35,15 @@ class GraphService:
         self.client = client
 
     def _run_safe(self, query: str, params: dict):
-        """Run a query, catching and logging constraint errors but continuing."""
+        """Run a query, re-raising constraint errors and logging other failures."""
         try:
             self.client.run(query, params)
-        except ConstraintError as e:
-            logger.warning("Constraint error (continuing): %s", e)
+        except ConstraintError:
+            raise
         except Exception as e:
+            msg = str(e).lower()
+            if "constraint" in msg or "already exists" in msg:
+                raise
             logger.warning("Graph query failed (continuing): %s", e)
 
     def ingest_regulation(

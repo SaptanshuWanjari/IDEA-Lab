@@ -53,8 +53,8 @@ print(f'ok  ({r[0][\"nodes\"]} nodes)')"
 	@echo ""
 	@echo "=== Ollama embed (from api container) ==="
 	@docker compose exec -T api uv run python -c "\
-from app.llm.embeddings import OllamaEmbedder; \
-e = OllamaEmbedder(); \
+from app.llm.embeddings import EmbeddingClient; \
+e = EmbeddingClient(); \
 v = e.embed('test'); \
 d = len(v); \
 print('ok  (' + str(d) + ' dims)')"

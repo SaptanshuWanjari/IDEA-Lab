@@ -14,6 +14,8 @@ from qdrant_client.models import (
 )
 from tantivy import Document, Index, SchemaBuilder
 
+from app.config import settings
+
 
 def _matches_filters(record: dict[str, Any], filters: dict[str, Any]) -> bool:
     for key, expected in filters.items():
@@ -46,18 +48,18 @@ TANTIVY_SCHEMA_VERSION = "v2"
 class HybridVectorStore:
     _instance: "HybridVectorStore | None" = None
 
-    def __new__(cls, qdrant_url: str = "", index_path: str = "/tmp/pravah_tantivy_v2"):
+    def __new__(cls, qdrant_url: str | None = "", index_path: str = "/tmp/pravah_tantivy_v2"):
         if cls._instance is None:
             inst = super().__new__(cls)
             inst._initialized = False
             cls._instance = inst
         return cls._instance
 
-    def __init__(self, qdrant_url: str = "", index_path: str = "/tmp/pravah_tantivy_v2"):
+    def __init__(self, qdrant_url: str | None = "", index_path: str = "/tmp/pravah_tantivy_v2"):
         if self._initialized:
             return
         self._initialized = True
-        self.qdrant = QdrantClient(url=qdrant_url)
+        self.qdrant = QdrantClient(url=qdrant_url or settings.qdrant_url)
         self.index_path = index_path
         self._init_tantivy()
 
@@ -91,8 +93,24 @@ class HybridVectorStore:
 
     def ensure_collection(self, name: str, size: int = 1024):
         try:
-            self.qdrant.get_collection(name)
+            info = self.qdrant.get_collection(name)
         except Exception:
+            self.qdrant.create_collection(
+                collection_name=name,
+                vectors_config=VectorParams(size=size, distance=Distance.COSINE),
+            )
+            return
+
+        vectors = getattr(getattr(getattr(info, "config", None), "params", None), "vectors", None)
+        existing_size = getattr(vectors, "size", None)
+        if isinstance(existing_size, int) and existing_size != size:
+            logger.warning(
+                "Qdrant collection %s has vector size %d, expected %d; recreating collection",
+                name,
+                existing_size,
+                size,
+            )
+            self.qdrant.delete_collection(collection_name=name)
             self.qdrant.create_collection(
                 collection_name=name,
                 vectors_config=VectorParams(size=size, distance=Distance.COSINE),

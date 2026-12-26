@@ -56,6 +56,9 @@ async def test_generate_maps_returns_400_on_cycle():
     session = AsyncMock()
     session.get = AsyncMock(return_value=regulation)
     session.commit = AsyncMock()
+    exec_result = MagicMock()
+    exec_result.scalars.return_value.all.return_value = []
+    session.execute = AsyncMock(return_value=exec_result)
 
     user = MagicMock()
     user.id = uuid4()
@@ -77,7 +80,7 @@ async def test_generate_maps_returns_400_on_cycle():
         MockEngine.return_value.save_draft.side_effect = ValueError("Cycle detected in MAP dependencies")
 
         with pytest.raises(HTTPException) as exc_info:
-            await generate_maps(regulation.id, session, user)
+            await generate_maps(regulation.id, demo=False, session=session, user=user)
 
         assert exc_info.value.status_code == 400
 
@@ -90,6 +93,9 @@ async def test_generate_maps_passes_valid_clause_ids():
     session = AsyncMock()
     session.get = AsyncMock(return_value=regulation)
     session.commit = AsyncMock()
+    exec_result = MagicMock()
+    exec_result.scalars.return_value.all.return_value = []
+    session.execute = AsyncMock(return_value=exec_result)
 
     user = MagicMock()
     user.id = uuid4()
@@ -140,7 +146,7 @@ async def test_generate_maps_passes_valid_clause_ids():
         saved_map.created_at = datetime.now(timezone.utc)
         MockEngine.return_value.save_draft = AsyncMock(return_value=[saved_map])
 
-        result = await generate_maps(regulation.id, session, user)
+        result = await generate_maps(regulation.id, demo=False, session=session, user=user)
 
         assert len(result) == 1
         MockEngine.return_value.save_draft.assert_awaited_once()
